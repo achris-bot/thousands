@@ -1,0 +1,178 @@
+Built dist/module.js in Chromium with a local Foundry-API emulator (synthetic actors; roll degrees chosen by driver).
+
+=== S1 command and subcommands open the chat dialog
+/influence -> action influence dialogs 1
+["Nkiruka 0/8 Book 4 pp. 14–15","Council of Mwanyisa 0/8 Not contacted","M'bele Numbe 0/8 Not contacted","Sihar 0/8 Not contacted","Themba Sufu 0/8 Not contacted","Wekesa 0/8 Not contacted","Worknesh 0/8 Not contacted","Zubari 0/8 Not contacted","Total 0/64 IP · 1 rd/wk · <42 IP"]
+/influence contact -> action contact dialogs 1
+/influence discover -> action discover dialogs 1
+/influence influence -> action influence dialogs 1
+/influence summary -> action summary dialogs 1
+<p>/INFLUENCE Contact</p> -> action contact dialogs 1
+'/influence bogus' passes through as ordinary chat
+RESULT pass
+
+=== S2 cooperative Contact downtime 7/4/2/1 days, halved at Sihar IP 6
+Sihar IP 0 ["1 week (7 days)","4 days","2 days","1 day"]
+Contact (1 week (7 days)): Wekesa (Perception) ["downtime"]
+Sihar IP 5 ["1 week (7 days)","4 days","2 days","1 day"]
+Contact (1 week (7 days)): Wekesa (Perception) ["downtime"]
+Sihar IP 6 ["3.5 days","2 days","1 day","1 day"]
+Contact (3.5 days): Wekesa (Perception) ["downtime"]
+RESULT pass
+
+=== S3 cross-track circumstance modifiers reach the rolled check
+Council IP 0 influence zubari DC 32 []
+Council IP 2 influence zubari DC 32 ["+1 Council of Mwanyisa (1 priest) [circumstance]"]
+Council IP 3 influence zubari DC 32 ["+1 Council of Mwanyisa (1 priest) [circumstance]"]
+Council IP 4 influence zubari DC 32 ["+2 Council of Mwanyisa (2 priests) [circumstance]"]
+Council IP 6 influence zubari DC 32 ["+3 Council of Mwanyisa (3 priests) [circumstance]"]
+Council IP 8 influence zubari DC 32 ["+4 Council of Mwanyisa (4 priests) [circumstance]"]
+Council only boosts Zubari influence wekesa DC 31 []
+Wekesa 5 contact zubari DC 32 []
+Wekesa 6 contact zubari DC 32 ["+2 Wekesa IP 6 (citizen goodwill) [circumstance]"]
+Wekesa 6 not on Influence influence zubari DC 32 []
+M'bele 0 penalty contact wekesa DC 30 ["-2 M'bele Numbe interference (< IP 1) [circumstance]"]
+M'bele 1 lifts contact wekesa DC 30 []
+M'bele 6 influence wekesa DC 31 ["+2 M'bele Numbe IP 6 (combined clout) [circumstance]"]
+M'bele 5 influence wekesa DC 31 []
+M'bele not self influence mbele-numbe DC 26 []
+M'bele not Discover discover wekesa DC 30 []
+Themba 1 contact wekesa DC 30 []
+Themba 2 contact wekesa DC 30 ["-2 Themba Sufu surveillance (IP 2–5) [circumstance]"]
+Themba 5 Sihar 7 contact wekesa DC 30 ["-2 Themba Sufu surveillance (IP 2–5) [circumstance]"]
+Sihar 8 negates contact wekesa DC 30 []
+Themba 6 ends contact wekesa DC 30 []
+Nkiruka 7 influence wekesa DC 31 ["+2 Nkiruka IP 7 (servants) [circumstance]"]
+Nkiruka 6 influence wekesa DC 31 []
+Active: +2 Nkiruka IP 7 (servants); +1 Contact critical success; +2 M'bele Numbe IP 6 (combined clout); +3 Council of Mwanyisa (3 priests)
+["+2 Nkiruka IP 7 (servants) [circumstance]","+1 Contact critical success [circumstance]","+2 M'bele Numbe IP 6 (combined clout) [circumstance]","+3 Council of Mwanyisa (3 priests) [circumstance]"]
+RESULT pass
+
+=== S4 teacher biases shift the applied degree for all 6 teachers
+koride council-of-mwanyisa influence criticalSuccess -> Influence: Council of Mwanyisa: 3 → 4/8 IP; Koride downgrades crit successes to successes (p. 17); Council of Mwanyisa IP 4: 2nd high priest won over (+2 total vs. Zubari); 30 XP (pp. 16, 26).
+koride council-of-mwanyisa discover criticalSuccess -> Influence: Council of Mwanyisa: Discover success (learn 1 fact); Koride downgrades crit successes to successes (p. 17).
+koride sihar influence failure -> Influence: Sihar: 3 → 2/8 IP; Koride turns failures into critical failures (p. 20).
+ahassunu mbele-numbe influence criticalFailure -> Influence: M'bele Numbe remains 3/8 IP; Ahassunu downgrades crit failures to failures (p. 18).
+izem themba-sufu influence criticalSuccess -> Influence: Themba Sufu: 3 → 4/8 IP; Izem downgrades crit successes to successes (p. 21); Nkiruka: 0 → 1/8 IP; Themba Sufu IP 4: Reports positively to Nkiruka; +1 Nkiruka IP; 30 XP (p. 21); Nkiruka IP 1: Initial meeting complete (Book 4 p. 15).
+nhyira wekesa influence success -> Influence: Wekesa: 3 → 5/8 IP; Nhyira upgrades successes to critical successes (p. 23); Nkiruka: 0 → 1/8 IP; Wekesa IP 4: Shares approval with Nkiruka; +1 Nkiruka IP; 30 XP (p. 23); Nkiruka IP 1: Initial meeting complete (Book 4 p. 15).
+mafika worknesh influence failure -> Influence: Worknesh: 3 → 2/8 IP; Mafika turns failures into critical failures (p. 24).
+takulu zubari influence failure -> Influence: Zubari remains 3/8 IP; Takulu lets a failed Influence check reroll (fortune, p. 26).
+nhyira zubari influence success -> Influence: Zubari: 3 → 4/8 IP; Nkiruka: 0 → 1/8 IP; Zubari IP 4: Notifies Nkiruka of approval; +1 Nkiruka IP; 30 XP (p. 26); Nkiruka IP 1: Initial meeting complete (Book 4 p. 15).
+ticked teacher then Contact: Contact (1 week (7 days)): Wekesa (Perception) ["thousands:influence:m4ib88m4ng9:contact:wekesa","downtime"]
+RESULT pass
+
+=== S5 Apply commits once, persists, and announces Nkiruka unlocks
+card: Influence: Wekesa: 3 → 4/8 IP; Nkiruka: 4 → 5/8 IP; Wekesa IP 4: Shares approval with Nkiruka; +1 Nkiruka IP; 30 XP (p. 23); Nkiruka IP 5: Unlocks Mzali Necropolis Practical Research; 30 XP (p. 15).
+state after apply: {"figures":{"nkiruka":{"ip":5},"wekesa":{"ip":4}},"nkirukaAwarded":["wekesa"],"applied":{"5974wnxvydy":{"key":"influence:success:","figure":"wekesa","ipDelta":1,"nkirukaGranted":1,"summary":"Wekesa: 3 → 4/8 IP; Nkiruka: 4 → 5/8 IP; Wekesa IP 4: Shares approval with Nkiruka; +1 Nkiruka IP; 30 XP (p. 23); Nkiruka IP 5: Unlocks Mzali Necropolis Practical Research; 30 XP (p. 15)."}}}
+RESULT pass
+
+=== S6 every figure threshold grants Nkiruka a point and Nkiruka track announces unlocks through Walkena audience
+Influence: Council of Mwanyisa: 7 → 8/8 IP; Nkiruka: 0 → 1/8 IP; Council of Mwanyisa IP 8: 4th high priest won over (+4 vs. Zubari), +1 Nkiruka IP, 4,500 gp relics, 30 XP (p. 17); Nkiruka IP 1: Initial meeting complete (Book 4 p. 15).
+Influence: M'bele Numbe: 3 → 4/8 IP; Nkiruka: 1 → 2/8 IP; M'bele Numbe IP 4: Combined guild negotiations; +1 Nkiruka IP; 30 XP (p. 18); Nkiruka IP 2: Escort detail ended; free movement in Mzali; 30 XP (p. 15).
+Influence: Sihar: 3 → 4/8 IP; Nkiruka: 2 → 3/8 IP; Sihar IP 4: Bright Lions curb rebel actions; +1 Nkiruka IP; 30 XP (p. 20); Nkiruka IP 3: Unlocks contacting the Council of Mwanyisa; 30 XP (pp. 15–16).
+Influence: Themba Sufu: 3 → 4/8 IP; Nkiruka: 3 → 4/8 IP; Themba Sufu IP 4: Reports positively to Nkiruka; +1 Nkiruka IP; 30 XP (p. 21); Nkiruka IP 4: Social encounters double to 2 rounds/week; 30 XP (p. 15).
+Influence: Wekesa: 3 → 4/8 IP; Nkiruka: 4 → 5/8 IP; Wekesa IP 4: Shares approval with Nkiruka; +1 Nkiruka IP; 30 XP (p. 23); Nkiruka IP 5: Unlocks Mzali Necropolis Practical Research; 30 XP (p. 15).
+Influence: Worknesh: 5 → 6/8 IP; Nkiruka: 5 → 6/8 IP; Worknesh IP 6: Shares approval with Nkiruka; +1 Nkiruka IP; 30 XP (p. 24); Nkiruka IP 6: Unlocks Mzunu language lessons (1–2 months downtime); 30 XP (p. 15).
+Influence: Zubari: 3 → 4/8 IP; Nkiruka: 6 → 7/8 IP; Zubari IP 4: Notifies Nkiruka of approval; +1 Nkiruka IP; 30 XP (p. 26); Nkiruka IP 7: +2 circumstance bonus to all skill checks in Mzali; 30 XP (p. 15).
+["Influence: Nkiruka: 0 → 1/8 IP; Nkiruka IP 1: Initial meeting complete (Book 4 p. 15).","Influence: Nkiruka: 1 → 2/8 IP; Nkiruka IP 2: Escort detail ended; free movement in Mzali; 30 XP (p. 15).","Influence: Nkiruka: 2 → 3/8 IP; Nkiruka IP 3: Unlocks contacting the Council of Mwanyisa; 30 XP (pp. 15–16).","Influence: Nkiruka: 3 → 4/8 IP; Nkiruka IP 4: Social encounters double to 2 rounds/week; 30 XP (p. 15).","Influence: Nkiruka: 4 → 5/8 IP; Nkiruka IP 5: Unlocks Mzali Necropolis Practical Research; 30 XP (p. 15).","Influence: Nkiruka: 5 → 6/8 IP; Nkiruka IP 6: Unlocks Mzunu language lessons (1–2 months downtime); 30 XP (p. 15).","Influence: Nkiruka: 6 → 7/8 IP; Nkiruka IP 7: +2 circumstance bonus to all skill checks in Mzali; 30 XP (p. 15).","Influence: Nkiruka: 7 → 8/8 IP; Nkiruka IP 8: Secures audience with Walkena next week; 80 XP (pp. 15, 26)."]
+RESULT pass
+
+=== S7 rerolled result replaces only its own effect
+after rerolling Amani to failure {"nkiruka":{"ip":5},"wekesa":{"ip":4},"zubari":{"ip":0,"contacted":true,"contactCrit":true}}
+after rerolling Bakari to failure {"nkiruka":{"ip":4},"wekesa":{"ip":3},"zubari":{"ip":0,"contacted":true,"contactCrit":true}} []
+RESULT pass
+
+=== S8 Worknesh IP 2 upgrades one failed Contact only
+Influence: Zubari: contacted; Worknesh IP 2 introduction upgrades Contact to Success.
+Influence: Wekesa: Contact failed.
+RESULT pass
+
+=== S9 Contact and Discover guards: locked Council, automatic M'bele, no checks for Nkiruka or Sihar Discover
+contact council-of-mwanyisa -> Council of Mwanyisa requires Nkiruka IP 3 before Contact can succeed (Book 4 pp. 15–16).
+discover sihar -> Sihar has no Discover checks (Book 4 pp. 18–20).
+influence nkiruka -> Nkiruka gains Influence Points through other Mzali figures (or GM direct adjustment).
+contact nkiruka -> Nkiruka does not use Contact a Mzali Figure.
+Influence: M'bele Numbe: contacted.
+Wekesa influence options ["Mzali Lore (DC 31)","Deception (DC 34)","Walkena Lore (DC 34)","Diplomacy (DC 36)","Society (DC 36)","Intimidation (DC 41)"]
+RESULT pass
+
+=== S10 GM direct adjustments clamp, mark and clear contact
+adj:2  -> Influence: Zubari: 1 → 3/8 IP; Zubari IP 2: Weekly free common divine spellcasting service (up to 5th rank); 30 XP (p. 26). {"ip":3}
+adj:-1  -> Influence: Zubari: 3 → 2/8 IP. {"ip":2}
+adj:set 8 -> Influence: Zubari: 2 → 8/8 IP; Nkiruka: 0 → 1/8 IP; Zubari IP 4: Notifies Nkiruka of approval; +1 Nkiruka IP; 30 XP (p. 26); Zubari IP 6: Mercantile contacts raise Mzali item level from 8 to 14 (p. 26); Zubari IP 8: Walkena's fire resistance 2 blessing (1 yr, not vs. Walkena/followers); 80 XP (p. 26); Nkiruka IP 1: Initial meeting complete (Book 4 p. 15). {"ip":8}
+adj:2  -> Influence: Zubari remains 8/8 IP. {"ip":8}
+Set IP 99 blocked by form validation: Value must be less than or equal to 8.
+Set IP -5 blocked by form validation: Value must be greater than or equal to 0.
+adj:set 0 -> Influence: Zubari: 8 → 0/8 IP. {"ip":0}
+adj:-1  -> Influence: Zubari remains 0/8 IP. {"ip":0}
+adj:set  -> Influence: Zubari remains 0/8 IP. {"ip":0}
+adj:contact-crit  -> Influence: Zubari: contacted (+1 Discover/Influence). {"ip":0,"contacted":true,"contactCrit":true}
+adj:contact-clear  -> Influence: Zubari: contact cleared. {"ip":0}
+adj:contact  -> Influence: Zubari: contacted. {"ip":0,"contacted":true}
+adj:set 8 -> Influence: Sihar: 0 → 8/8 IP; Nkiruka: 1 → 2/8 IP; Sihar IP 2: Access to lion scythe, sun sling, and Bright Lion archetype; 30 XP (pp. 19–20); Sihar IP 4: Bright Lions curb rebel actions; +1 Nkiruka IP; 30 XP (p. 20); Sihar IP 6: Halves Contact a Mzali Figure downtime (min 1 day) (p. 20); Sihar IP 8: Free movement past curfew; negates Themba's Contact penalty; 80 XP (pp. 20–21); Nkiruka IP 2: Escort detail ended; free movement in Mzali; 30 XP (p. 15). {"ip":8}
+Influence: Mpondo: 0 → 6/6 IP; Mpondo IP 2: Forgives Koride's transgressions and bonds with the Magaambya (Book 6 p. 9); Mpondo IP 4: Permits permanent Doorway to the Red Star research station; 30 XP (p. 9); Mpondo IP 6: Gifts greater brilliant rune blade fragment and crystal beads for Beaded Bracelets (p. 9).
+RESULT pass
+
+=== S11 summary posts IP totals and Walkena policy tier boundaries
+Walkena total: 41/64 IP — below 42 IP threshold (p. 27).
+Walkena total: 42/64 IP — 42–44 IP: Ends mandatory death penalty for non-Mwangi; Walkena retains case-by-case discretion (p. 27).
+Walkena total: 44/64 IP — 42–44 IP: Ends mandatory death penalty for non-Mwangi; Walkena retains case-by-case discretion (p. 27).
+Walkena total: 45/64 IP — 45–49 IP: Replaces death penalty with exile for non-Mwangi, except extreme cases like treason (p. 27).
+Walkena total: 49/64 IP — 45–49 IP: Replaces death penalty with exile for non-Mwangi, except extreme cases like treason (p. 27).
+Walkena total: 50/64 IP — 50–54 IP: Exile replaces death penalty; eases Walkena&#39;s seal requirements for merchants, doctors, and teachers (p. 27).
+Book 4: Mzali Diplomacy (pp. 13–27)
+Nkiruka: 8/8 IP
+Council of Mwanyisa: 8/8 IP
+M&#39;bele Numbe: 8/8 IP
+Sihar: 8/8 IP
+Themba Sufu: 8/8 IP
+Wekesa: 8/8 IP
+Worknesh: 2/8 IP
+Zubari: 0/8 IP
+Rounds/week: 2 | Contact time: 3.5 days (1 hero) to 1 day (4+ heroes)
+Walkena total: 50/64 IP — 50–54 IP: Exile replaces death penalty; eases Walkena&#39;s seal requirements for merchants, doctors, and teachers (p. 27).
+
+Walkena total: 54/64 IP — 50–54 IP: Exile replaces death penalty; eases Walkena&#39;s seal requirements for merchants, doctors, and teachers (p. 27).
+Walkena total: 55/64 IP — 55–59 IP: Exile replaces death penalty; eases seal access; opens free trade to outside traders without a seal (p. 27).
+Walkena total: 59/64 IP — 55–59 IP: Exile replaces death penalty; eases seal access; opens free trade to outside traders without a seal (p. 27).
+Walkena total: 60/64 IP — 60–64 IP: Repeals death penalty for non-Mwangi and opens Mzali to all outsiders without a seal (p. 27).
+Walkena total: 64/64 IP — 60–64 IP: Repeals death penalty for non-Mwangi and opens Mzali to all outsiders without a seal (p. 27).
+RESULT pass
+
+=== S12 Book 6 Luncheon: 4 dignitaries, no Contact, Mpondo and Umanja-jinga beads at IP 6
+["Asanda","Heveril Dagambi","Mpondo","Umanja-jinga"]
+disabled ["contact","adj:contact","adj:contact-crit","adj:contact-clear"]
+["Nantambu Lore (DC 30)","Performance (DC 34)","Society (DC 34)","Crafting (DC 35)","Diplomacy (DC 38)","Deception (DC 40)"] DC 30
+Influence: Asanda (Diplomacy) 38 []
+Influence: Mpondo: 4 → 6/6 IP; Mpondo IP 6: Gifts greater brilliant rune blade fragment and crystal beads for Beaded Bracelets (p. 9).
+Influence: Umanja-jinga: 5 → 6/6 IP; Umanja-jinga IP 6: Gifts 8th-rank wand of overflowing life and leaf beads for Beaded Bracelets (p. 10).
+Influence: Asanda: 5 → 6/6 IP; Asanda IP 6: Gifts a circlet of persuasion (p. 8).
+Influence: Heveril Dagambi: 5 → 6/6 IP; Heveril Dagambi IP 6: Agrees to Jula satellite school and gifts an indestructible shield (pp. 8–9).
+<p>Book 6: Dignitary Luncheon (pp. 7–10)</p><p>Asanda: 6/6 IP</p><p>Heveril Dagambi: 6/6 IP</p><p>Mpondo: 6/6 IP</p><p>Umanja-jinga: 6/6 IP</p>
+RESULT pass
+
+=== S13 players cannot run, apply, or see unapplied or whispered results
+after GM apply + reveal, player sees: ["Influence: applied (Wekesa: 3 → 4/8 IP; Nkiruka: 4 → 5/8 IP; Wekesa IP 4: Shares approval with Nkiruka; +1 Nkiruka IP; 30 XP (p. 23); Nkiruka IP 5: Unlocks Mzali Necropolis Practical Research; 30 XP (p. 15))."]
+RESULT pass
+
+=== S14 GM without any character can still adjust and summarise
+Select a character to roll an Influence check.
+RESULT pass
+
+{
+  "S1 command and subcommands open the chat dialog": "pass",
+  "S2 cooperative Contact downtime 7/4/2/1 days, halved at Sihar IP 6": "pass",
+  "S3 cross-track circumstance modifiers reach the rolled check": "pass",
+  "S4 teacher biases shift the applied degree for all 6 teachers": "pass",
+  "S5 Apply commits once, persists, and announces Nkiruka unlocks": "pass",
+  "S6 every figure threshold grants Nkiruka a point and Nkiruka track announces unlocks through Walkena audience": "pass",
+  "S7 rerolled result replaces only its own effect": "pass",
+  "S8 Worknesh IP 2 upgrades one failed Contact only": "pass",
+  "S9 Contact and Discover guards: locked Council, automatic M'bele, no checks for Nkiruka or Sihar Discover": "pass",
+  "S10 GM direct adjustments clamp, mark and clear contact": "pass",
+  "S11 summary posts IP totals and Walkena policy tier boundaries": "pass",
+  "S12 Book 6 Luncheon: 4 dignitaries, no Contact, Mpondo and Umanja-jinga beads at IP 6": "pass",
+  "S13 players cannot run, apply, or see unapplied or whispered results": "pass",
+  "S14 GM without any character can still adjust and summarise": "pass"
+}
+uncaught page errors: []
