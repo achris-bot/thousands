@@ -320,14 +320,7 @@ export function activeModifiers(
   const bonuses: InfluenceModifier[] = [];
   const penalties: InfluenceModifier[] = [];
   if (INFLUENCE_FIGURES[figure].encounter !== "mzali") {
-    return {
-      bonuses,
-      penalties,
-      bestBonus: 0,
-      worstPenalty: 0,
-      net: 0,
-      workneshAutoSuccess: false,
-    };
+    return { bonuses, penalties, workneshAutoSuccess: false };
   }
   const nk = figureIp(state, "nkiruka");
   const mb = figureIp(state, "mbele-numbe");
@@ -353,21 +346,12 @@ export function activeModifiers(
         value: priests,
       });
   }
-  const bestBonus = bonuses.reduce((m, b) => Math.max(m, b.value), 0);
-  const worstPenalty = penalties.reduce((m, p) => Math.min(m, p.value), 0);
   const workneshAutoSuccess =
     action === "contact" &&
     figureIp(state, "worknesh") >= 2 &&
     !state.workneshIntroUsed &&
     WORKNESH_INTRO_TARGETS.includes(figure);
-  return {
-    bonuses,
-    penalties,
-    bestBonus,
-    worstPenalty,
-    net: bestBonus + worstPenalty,
-    workneshAutoSuccess,
-  };
+  return { bonuses, penalties, workneshAutoSuccess };
 }
 
 export function activeTeacherBiases(

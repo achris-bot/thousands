@@ -88,12 +88,12 @@ describe("influence rules engine", () => {
     expect(mzaliRoundsPerWeek({ figures: { nkiruka: { ip: 3 } } })).toBe(1);
     expect(mzaliRoundsPerWeek({ figures: { nkiruka: { ip: 4 } } })).toBe(2);
 
-    // Cross-track Contact penalties and bonuses (non-stacking circumstance bonuses/penalties).
-    expect(activeModifiers("wekesa", "contact", {})).toMatchObject({
-      bestBonus: 0,
-      worstPenalty: -2,
-      net: -2,
-    });
+    // Cross-track Contact penalties and bonuses.
+    const values = (...args: Parameters<typeof activeModifiers>) => {
+      const { bonuses, penalties } = activeModifiers(...args);
+      return { bonuses: bonuses.map((b) => b.value), penalties: penalties.map((p) => p.value) };
+    };
+    expect(values("wekesa", "contact", {})).toEqual({ bonuses: [], penalties: [-2] });
     const mid: InfluenceState = {
       figures: {
         "mbele-numbe": { ip: 1 },
@@ -102,12 +102,8 @@ describe("influence rules engine", () => {
         worknesh: { ip: 2 },
       },
     };
-    expect(activeModifiers("zubari", "contact", mid)).toMatchObject({
-      bestBonus: 2,
-      worstPenalty: -2,
-      net: 0,
-      workneshAutoSuccess: true,
-    });
+    expect(values("zubari", "contact", mid)).toEqual({ bonuses: [2], penalties: [-2] });
+    expect(activeModifiers("zubari", "contact", mid).workneshAutoSuccess).toBe(true);
     // Sihar IP 8 negates Themba's Contact penalty; Nkiruka IP 7 grants +2 across Mzali.
     const late: InfluenceState = {
       figures: {
@@ -119,17 +115,9 @@ describe("influence rules engine", () => {
         zubari: { ip: 2, contacted: true, contactCrit: true },
       },
     };
-    expect(activeModifiers("wekesa", "contact", late)).toMatchObject({
-      bestBonus: 2,
-      worstPenalty: 0,
-      net: 2,
-    });
-    // Zubari gets +3 from 3 Council priests (beats +2 from Nkiruka/M'bele and +1 Contact crit).
-    expect(activeModifiers("zubari", "influence", late)).toMatchObject({
-      bestBonus: 3,
-      worstPenalty: 0,
-      net: 3,
-    });
+    expect(values("wekesa", "contact", late)).toEqual({ bonuses: [2], penalties: [] });
+    // Zubari: Nkiruka +2, Contact crit +1, M'bele +2, and +3 from 3 Council priests.
+    expect(values("zubari", "influence", late)).toEqual({ bonuses: [2, 1, 2, 3], penalties: [] });
 
     // Walkena policy tiers (Book 4 p. 27).
     expect(walkenaPolicyTier(41)).toBeNull();
@@ -260,13 +248,13 @@ describe("influence tracker and Foundry integration", () => {
     expect(store.state.figures?.nkiruka?.ip).toBe(4);
     expect(store.state.nkirukaAwarded).toBeUndefined();
 
-    // startInfluence: rolls with PF2e Modifier when available, adjusts DC fallback otherwise, blocks locked Council.
+    // startInfluence: rolls listed skills with PF2e Modifiers, blocks locked Council.
     const hero = makeActor("a1", "Nia");
-    const makeUi = (pick: InfluencePick | null, withMod = true): InfluenceUi => ({
+    const makeUi = (pick: InfluencePick | null): InfluenceUi => ({
       pickInfluence: vi.fn(async () => pick),
       warn: vi.fn(),
       postInfluence: vi.fn(async () => undefined),
-      ...(withMod ? { createModifier: (m) => ({ mod: m.value, label: m.label }) } : {}),
+      createModifier: (m) => ({ mod: m.value, label: m.label }),
       newId: () => "id1",
     });
     const blockedUi = makeUi({
@@ -308,26 +296,37 @@ describe("influence tracker and Foundry integration", () => {
       messageMode: "gm",
     });
 
-    // Fallback without createModifier adjusts DC directly (M'bele -2 raises effective DC 33 -> 35).
-    const fallbackUi = makeUi(
-      {
-        mode: "check",
-        action: "contact",
-        figure: "sihar",
-        actor: hero,
-        skill: "religion",
-        cooperating: 4,
-      },
-      false,
-    );
-    await startInfluence([hero], makeStore({}), fallbackUi);
+    // Teachers never accompany a Contact check, and the published DC applies when none is entered.
+    const teacherUi = makeUi({
+      mode: "check",
+      action: "contact",
+      figure: "sihar",
+      actor: hero,
+      skill: "religion",
+      cooperating: 4,
+      teachers: ["koride"],
+    });
+    await startInfluence([hero], makeStore({}), teacherUi);
     expect(hero.skills.religion?.roll).toHaveBeenCalledWith({
-      dc: 35,
+      dc: 33,
       label: "Contact (1 day): Sihar (Religion)",
       traits: ["downtime"],
       extraRollOptions: [influenceOption("id1", "contact", "sihar"), "downtime"],
+      modifiers: [{ mod: -2, label: "M'bele Numbe interference (< IP 1)" }],
       messageMode: "gm",
     });
+
+    const offListUi = makeUi({
+      mode: "check",
+      action: "influence",
+      figure: "sihar",
+      actor: hero,
+      skill: "osibu-lore",
+      dc: 20,
+    });
+    await startInfluence([hero], makeStore({}), offListUi);
+    expect(offListUi.warn).toHaveBeenCalledOnce();
+    expect(hero.skills["osibu-lore"]?.roll).not.toHaveBeenCalled();
 
     // Summary formatting covers both Book 4 and Book 6.
     expect(formatInfluenceSummary(store.state, "mzali")).toContain("Walkena total:");

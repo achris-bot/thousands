@@ -54,8 +54,8 @@ declare const ChatMessage: {
 declare const game: {
   user: { isGM: boolean; character?: InfluenceActor | null };
   actors?: Iterable<InfluenceActor>;
-  pf2e?: {
-    Modifier?: new (args: {
+  pf2e: {
+    Modifier: new (args: {
       slug: string;
       label: string;
       modifier: number;
@@ -121,30 +121,16 @@ export function renderInfluenceRows(state: InfluenceState, encounter: InfluenceE
 }
 
 function buildSkillOptions(
-  actor: InfluenceActor | undefined,
   figure: InfluenceFigureId,
   action: InfluenceAction,
-): { html: string; defaultDc: number } {
+): { html: string; defaultDc: string } {
   const esc = (s: string) => foundry.utils.escapeHTML(s);
   const specs = skillsForFigureAction(figure, action);
-  const seen = new Set<string>();
-  const opts: string[] = [];
-  for (const s of specs) {
-    seen.add(s.slug);
+  const opts = specs.map((s) => {
     const note = s.note ? `, ${s.note}` : "";
-    opts.push(
-      `<option value="${esc(s.slug)}" data-dc="${s.dc}">${esc(s.label)} (DC ${s.dc}${esc(note)})</option>`,
-    );
-  }
-  if (actor) {
-    if (actor.perception && !seen.has("perception"))
-      opts.push(`<option value="perception">Perception</option>`);
-    for (const st of Object.values(actor.skills)) {
-      if (!seen.has(st.slug))
-        opts.push(`<option value="${esc(st.slug)}">${esc(st.label)}</option>`);
-    }
-  }
-  return { html: opts.join(""), defaultDc: specs[0]?.dc ?? 30 };
+    return `<option value="${esc(s.slug)}" data-dc="${s.dc}">${esc(s.label)} (DC ${s.dc}${esc(note)})</option>`;
+  });
+  return { html: opts.join(""), defaultDc: String(specs[0]?.dc ?? "") };
 }
 
 const CONTACT_ACTIONS = ["contact", "adj:contact", "adj:contact-crit", "adj:contact-clear"];
@@ -167,7 +153,6 @@ const foundryInfluenceUi: InfluenceUi = {
     const defaultAction = initialAction ?? "influence";
     const defaultFigure: InfluenceFigureId = "mbele-numbe";
     const skillData = buildSkillOptions(
-      first,
       defaultFigure,
       defaultAction === "summary" ? "influence" : defaultAction,
     );
@@ -221,7 +206,6 @@ const foundryInfluenceUi: InfluenceUi = {
         const encEl = root.querySelector<HTMLSelectElement>('select[name="encounter"]');
         const actEl = root.querySelector<HTMLSelectElement>('select[name="action"]');
         const figEl = root.querySelector<HTMLSelectElement>('select[name="figure"]');
-        const actorEl = root.querySelector<HTMLSelectElement>('select[name="actor"]');
         const skillEl = root.querySelector<HTMLSelectElement>('select[name="skill"]');
         const dcEl = root.querySelector<HTMLInputElement>('input[name="dc"]');
         const coopEl = root.querySelector<HTMLSelectElement>('select[name="cooperating"]');
@@ -237,10 +221,9 @@ const foundryInfluenceUi: InfluenceUi = {
           const fig = figEl.value as InfluenceFigureId;
           const act = actEl.value;
           if (act === "contact" || act === "discover" || act === "influence") {
-            const curActor = actors[Number(actorEl?.value ?? 0)];
-            const built = buildSkillOptions(curActor, fig, act);
+            const built = buildSkillOptions(fig, act);
             skillEl.innerHTML = built.html;
-            dcEl.value = String(built.defaultDc);
+            dcEl.value = built.defaultDc;
           }
         };
         const syncHint = () => {
@@ -298,7 +281,6 @@ const foundryInfluenceUi: InfluenceUi = {
         });
         figEl?.addEventListener("change", sync);
         actEl?.addEventListener("change", sync);
-        actorEl?.addEventListener("change", syncSkills);
         coopEl?.addEventListener("change", syncHint);
         skillEl?.addEventListener("change", () => {
           const opt = skillEl.selectedOptions?.[0];
@@ -366,14 +348,12 @@ const foundryInfluenceUi: InfluenceUi = {
     });
   },
   createModifier: (mod) =>
-    game.pf2e?.Modifier
-      ? new game.pf2e.Modifier({
-          slug: `thousands-influence-${mod.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
-          label: mod.label,
-          modifier: mod.value,
-          type: "circumstance",
-        })
-      : undefined,
+    new game.pf2e.Modifier({
+      slug: `thousands-influence-${mod.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+      label: mod.label,
+      modifier: mod.value,
+      type: "circumstance",
+    }),
   newId: () => foundry.utils.randomID(),
 };
 

@@ -35,7 +35,7 @@ export type InfluenceStatistic = Omit<StatisticLike, "roll"> & {
     label: string;
     traits: string[];
     extraRollOptions: string[];
-    modifiers?: unknown[];
+    modifiers: unknown[];
     messageMode: "gm";
   }): Promise<unknown>;
 };
@@ -101,7 +101,7 @@ export interface InfluenceUi {
   }): Promise<InfluencePick | null>;
   warn(text: string): void;
   postInfluence(text: string, data?: InfluenceFlag, actor?: InfluenceActor): Promise<unknown>;
-  createModifier?(mod: InfluenceModifier): unknown;
+  createModifier(mod: InfluenceModifier): unknown;
   newId(): string;
 }
 
@@ -336,19 +336,13 @@ export async function startInfluence(
   }
   const actor = picked.actor;
   if (!actor) return ui.warn("Select a character to roll an Influence check.");
-  const stat = picked.skill ? resolveStatistic(actor, picked.skill) : undefined;
-  if (!stat) return ui.warn("Choose a skill the character can roll.");
   const spec = specs.find((s) => s.slug === picked.skill);
-  const baseDc =
-    picked.dc && Number.isFinite(picked.dc) && picked.dc > 0 ? picked.dc : (spec?.dc ?? 30);
+  const stat = spec ? resolveStatistic(actor, spec.slug) : undefined;
+  if (!spec || !stat) return ui.warn("Choose a skill the character can roll.");
+  const dc = picked.dc && Number.isFinite(picked.dc) && picked.dc > 0 ? picked.dc : spec.dc;
   const mods = activeModifiers(picked.figure, picked.action, state);
-  const createdMods = ui.createModifier
-    ? [...mods.bonuses, ...mods.penalties]
-        .map((m) => ui.createModifier!(m))
-        .filter((m) => m !== undefined)
-    : [];
-  const effectiveDc = createdMods.length > 0 ? baseDc : Math.max(1, baseDc - mods.net);
-  const teachers = info.encounter === "mzali" ? (picked.teachers ?? []) : [];
+  const teachers =
+    info.encounter === "mzali" && picked.action !== "contact" ? (picked.teachers ?? []) : [];
   const actionLabel =
     picked.action === "contact"
       ? `Contact (${formatDays(contactDurationDays(picked.cooperating ?? 1, state))})`
@@ -359,14 +353,14 @@ export async function startInfluence(
     ? ` [with ${teachers.map((t) => TEACHERS[t]).join(", ")}]`
     : "";
   await stat.roll({
-    dc: effectiveDc,
+    dc,
     label: `${actionLabel}: ${info.label} (${stat.label})${teacherText}`,
     traits: picked.action === "contact" ? ["downtime"] : [],
     extraRollOptions: [
       influenceOption(id, picked.action, picked.figure, teachers),
       ...(picked.action === "contact" ? ["downtime"] : []),
     ],
-    ...(createdMods.length > 0 ? { modifiers: createdMods } : {}),
+    modifiers: [...mods.bonuses, ...mods.penalties].map((m) => ui.createModifier(m)),
     messageMode: "gm",
   });
 }
