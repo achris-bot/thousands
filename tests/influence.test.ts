@@ -476,4 +476,69 @@ describe("influence tracker and Foundry integration", () => {
     });
     expect(clear.nextState.figures?.zubari).toEqual({ ip: 0 });
   });
+
+  it("preserves later same-figure Contact state and GM Set IP when an earlier roll is rerolled", async () => {
+    const check = (
+      id: string,
+      action: "contact" | "influence",
+      figure: "wekesa" | "zubari",
+      outcome: string,
+    ) =>
+      influenceEntryFromMessage({
+        flags: {
+          pf2e: { context: { outcome, options: [influenceOption(id, action, figure)] } },
+        },
+        update: async () => undefined,
+      })!;
+    const adjust = (
+      id: string,
+      figure: "wekesa" | "zubari",
+      change:
+        | { mode: "set"; ip: number }
+        | { mode: "contact"; crit?: boolean }
+        | { mode: "clear-contact" },
+    ) =>
+      influenceEntryFromMessage({
+        flags: { thousands: { influence: { id, op: { kind: "adjust", figure, change } } } },
+        update: async () => undefined,
+      })!;
+
+    // Later Contact criticalSuccess on the same figure keeps both contacted and contactCrit when earlier Contact rerolls to failure.
+    const critStore = makeStore({});
+    await applyInfluenceEntry(critStore, check("c1", "contact", "zubari", "success"));
+    await applyInfluenceEntry(critStore, check("c2", "contact", "zubari", "criticalSuccess"));
+    await applyInfluenceEntry(critStore, check("c1", "contact", "zubari", "failure"));
+    expect(critStore.state.figures?.zubari).toEqual({ ip: 0, contacted: true, contactCrit: true });
+
+    // Later GM Mark Contacted on the same figure survives rerolling an earlier Contact roll to failure.
+    const markStore = makeStore({});
+    await applyInfluenceEntry(markStore, check("c1", "contact", "zubari", "success"));
+    await applyInfluenceEntry(markStore, adjust("g1", "zubari", { mode: "contact" }));
+    await applyInfluenceEntry(markStore, check("c1", "contact", "zubari", "failure"));
+    expect(markStore.state.figures?.zubari).toEqual({ ip: 0, contacted: true });
+
+    // Later GM Clear Contact stays cleared even if an earlier Contact roll is rerolled.
+    const clearStore = makeStore({});
+    await applyInfluenceEntry(clearStore, check("c1", "contact", "zubari", "criticalSuccess"));
+    await applyInfluenceEntry(clearStore, adjust("g1", "zubari", { mode: "clear-contact" }));
+    await applyInfluenceEntry(clearStore, check("c1", "contact", "zubari", "success"));
+    expect(clearStore.state.figures?.zubari).toEqual({ ip: 0 });
+
+    // Later GM Set IP is not shifted when an earlier same-figure Influence roll is rerolled,
+    // while a roll applied after Set IP still updates cleanly on reroll.
+    const setStore = makeStore({ figures: { nkiruka: { ip: 1 }, wekesa: { ip: 3 } } });
+    await applyInfluenceEntry(setStore, check("r1", "influence", "wekesa", "success"));
+    await applyInfluenceEntry(setStore, adjust("g-set", "wekesa", { mode: "set", ip: 5 }));
+    await applyInfluenceEntry(setStore, check("r2", "influence", "wekesa", "success"));
+    expect(setStore.state.figures?.wekesa?.ip).toBe(6);
+    expect(setStore.state.figures?.nkiruka?.ip).toBe(2);
+
+    await applyInfluenceEntry(setStore, check("r1", "influence", "wekesa", "failure"));
+    expect(setStore.state.figures?.wekesa?.ip).toBe(6);
+    expect(setStore.state.figures?.nkiruka?.ip).toBe(2);
+
+    await applyInfluenceEntry(setStore, check("r2", "influence", "wekesa", "failure"));
+    expect(setStore.state.figures?.wekesa?.ip).toBe(5);
+    expect(setStore.state.figures?.nkiruka?.ip).toBe(2);
+  });
 });

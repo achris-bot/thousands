@@ -5,7 +5,6 @@ import {
   activeModifiers,
   canContactFigure,
   contactDurationDays,
-  figureIp,
   figureProgress,
   figuresForEncounter,
   formatDays,
@@ -49,18 +48,15 @@ export interface InfluenceActor {
 }
 
 export interface AppliedInfluenceRecord {
+  id: string;
   key: string;
-  figure: InfluenceFigureId;
-  ipDelta: number;
-  nkirukaGranted?: number;
-  contacted?: true;
-  contactCrit?: true;
-  workneshIntro?: true;
+  op: InfluenceOperation;
   summary: string;
 }
 
 export interface StoredInfluenceState extends InfluenceState {
-  applied?: Record<string, AppliedInfluenceRecord>;
+  base?: InfluenceState;
+  history?: AppliedInfluenceRecord[];
 }
 
 export interface InfluenceStore {
@@ -182,41 +178,34 @@ export function describeInfluenceEntry(
   state: StoredInfluenceState,
   entry: InfluenceEntry,
 ): { text: string; done: boolean } {
-  const prev = state.applied?.[entry.id];
+  const prev = state.history?.find((r) => r.id === entry.id);
   if (prev?.key === entry.key)
     return { text: `applied (${prev.summary.replace(/\.$/, "")}).`, done: true };
   if (prev) return { text: "the result changed; Apply replaces the old one.", done: false };
   return { text: planInfluence(state, entry.op).summary, done: false };
 }
 
-/** Removes one applied entry's own effect, keeping changes made by other entries. */
-function undoInfluence(state: InfluenceState, record: AppliedInfluenceRecord): InfluenceState {
-  const { figure } = record;
-  const info = INFLUENCE_FIGURES[figure];
-  const prev = figureProgress(state, figure);
-  const ip = Math.max(0, Math.min(info.maxIp, prev.ip - record.ipDelta));
-  const next = { ...prev, ip };
-  if (record.contacted) delete next.contacted;
-  if (record.contactCrit) delete next.contactCrit;
-  const figures = { ...(state.figures ?? {}), [figure]: next };
-  let nkirukaAwarded = state.nkirukaAwarded ?? [];
-  const award = info.thresholds.find((t) => t.nkirukaIp);
-  if (
-    award &&
-    nkirukaAwarded.includes(figure) &&
-    ip < award.ip &&
-    (record.nkirukaGranted !== undefined || prev.ip >= award.ip)
-  ) {
-    nkirukaAwarded = nkirukaAwarded.filter((id) => id !== figure);
-    const nkiruka = figureProgress({ figures }, "nkiruka");
-    const granted = record.nkirukaGranted ?? award.nkirukaIp!;
-    figures.nkiruka = { ...nkiruka, ip: Math.max(0, nkiruka.ip - granted) };
-  }
+function stripHistoryMeta(state: StoredInfluenceState): InfluenceState {
   return {
-    figures,
-    ...(nkirukaAwarded.length ? { nkirukaAwarded } : {}),
-    ...(state.workneshIntroUsed && !record.workneshIntro ? { workneshIntroUsed: true } : {}),
+    ...(state.figures ? { figures: structuredClone(state.figures) } : {}),
+    ...(state.nkirukaAwarded?.length ? { nkirukaAwarded: [...state.nkirukaAwarded] } : {}),
+    ...(state.workneshIntroUsed ? { workneshIntroUsed: true } : {}),
   };
+}
+
+/** Replays applied entries chronologically from base so rerolling an earlier entry preserves later changes. */
+function replayInfluence(
+  base: InfluenceState,
+  entries: readonly { id: string; key: string; op: InfluenceOperation }[],
+): { state: InfluenceState; history: AppliedInfluenceRecord[] } {
+  let state: InfluenceState = structuredClone(base);
+  const history: AppliedInfluenceRecord[] = [];
+  for (const item of entries) {
+    const planned = planInfluence(state, item.op);
+    state = planned.nextState;
+    history.push({ id: item.id, key: item.key, op: item.op, summary: planned.summary });
+  }
+  return { state, history };
 }
 
 export async function applyInfluenceEntry(
@@ -224,31 +213,16 @@ export async function applyInfluenceEntry(
   entry: InfluenceEntry,
 ): Promise<boolean> {
   const current = store.read();
-  const prev = current.applied?.[entry.id];
-  if (prev?.key === entry.key) return false;
-  const base = prev ? undoInfluence(current, prev) : current;
-  const planned = planInfluence(base, entry.op);
-  const figure = entry.op.figure;
-  const before = figureProgress(base, figure);
-  const after = figureProgress(planned.nextState, figure);
-  const record: AppliedInfluenceRecord = {
-    key: entry.key,
-    figure,
-    ipDelta: planned.nextIp - planned.previousIp,
-    ...(planned.nkirukaDelta > 0
-      ? { nkirukaGranted: figureIp(planned.nextState, "nkiruka") - figureIp(base, "nkiruka") }
-      : {}),
-    ...(after.contacted && !before.contacted ? { contacted: true } : {}),
-    ...(after.contactCrit && !before.contactCrit ? { contactCrit: true } : {}),
-    ...(planned.nextState.workneshIntroUsed && !base.workneshIntroUsed
-      ? { workneshIntro: true }
-      : {}),
-    summary: planned.summary,
-  };
-  await store.write({
-    ...planned.nextState,
-    applied: { ...(current.applied ?? {}), [entry.id]: record },
-  });
+  const existing = current.history ?? [];
+  const idx = existing.findIndex((r) => r.id === entry.id);
+  if (idx >= 0 && existing[idx]!.key === entry.key) return false;
+  const base = current.base ?? stripHistoryMeta(current);
+  const nextEntries =
+    idx >= 0
+      ? existing.map((r, i) => (i === idx ? { id: entry.id, key: entry.key, op: entry.op } : r))
+      : [...existing, { id: entry.id, key: entry.key, op: entry.op }];
+  const replayed = replayInfluence(base, nextEntries);
+  await store.write({ ...replayed.state, base, history: replayed.history });
   return true;
 }
 
