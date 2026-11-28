@@ -381,11 +381,11 @@ const foundryUi: StudyUi & ResearchUi & PromoteUi = {
       flags: { [MODULE_ID]: { promote: data } },
     });
   },
-  postSkip: (actor, id) =>
+  postSkip: (actor, id, activity) =>
     ChatMessage.create({
       speaker: ChatMessage.getSpeaker({ actor }),
       content: `<p>${foundry.utils.escapeHTML(actor.name)} must skip this opportunity after a critical failure.</p>`,
-      flags: { [MODULE_ID]: { skip: id } },
+      flags: { [MODULE_ID]: { skip: id, ...(activity ? { skipActivity: activity } : {}) } },
     }),
   postResearch: (actor, data) => {
     const branchId = readState(actor).branches[data.kind]?.id;

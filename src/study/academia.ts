@@ -42,7 +42,10 @@ export interface AppliedRecord extends SiteResult {
 
 /** Stored under `flags.thousands.study`; everything else about a character lives in its feats. */
 export type StudyFlags = {
+  /** A pending Study skip; Practical Research neither honors nor clears it. */
   skipNext?: boolean;
+  /** A pending downtime skip from a research site, which blocks Study and Practical Research. */
+  skipDowntime?: boolean;
   cramFatigue?: boolean;
   autoLevels?: number[];
   applied?: Record<string, AppliedRecord>;
@@ -169,13 +172,25 @@ export function planStudy(
   state: AcademiaState,
   entry: StudyEntry,
 ): { record: AppliedRecord; feats: PF2eFeatSource[]; flags: StudyFlags; summary: string } {
-  const { skipNext = false, cramFatigue = false } = state.flags;
-  const auto = state.flags.autoLevels ? { autoLevels: state.flags.autoLevels } : {};
+  const { skipNext = false, skipDowntime, cramFatigue = false } = state.flags;
+  // Always written once present: Foundry merges flag updates, so omitting a key keeps it.
+  const downtime = skipDowntime === undefined ? {} : { skipDowntime };
+  const auto = {
+    ...downtime,
+    ...(state.flags.autoLevels ? { autoLevels: state.flags.autoLevels } : {}),
+  };
   if (entry.degree === "skipped") {
+    // A research skip card spends only the downtime skip; a Study or Cram one spends both.
+    const research = entry.activity === "practical-research";
     return {
       record: { degree: "skipped" as const, delta: 0, star: false, skip: false },
       feats: [] as PF2eFeatSource[],
-      flags: { ...auto, skipNext: false, cramFatigue },
+      flags: {
+        ...auto,
+        ...(research || skipDowntime !== undefined ? { skipDowntime: false } : {}),
+        skipNext: research && skipNext,
+        cramFatigue,
+      },
       summary: "this opportunity is skipped and the pending skip is cleared.",
     };
   }
@@ -221,6 +236,7 @@ export function planStudy(
       record: { degree: "auto" as const, delta, star: false, skip: false },
       feats,
       flags: {
+        ...downtime,
         skipNext,
         cramFatigue,
         ...(autoLevels.length > 0 ? { autoLevels } : {}),
@@ -262,7 +278,7 @@ export function planStudy(
     `${BRANCHES[branch.id].label} ${branch.level} → ${result.state.level}`,
     ...(advNote ? [advNote] : []),
     ...(star ? ["starred for the next level-up"] : []),
-    ...(result.skipNext ? ["must skip the next Study opportunity"] : []),
+    ...(result.skipNext ? [`must skip the next ${site ? "downtime" : "Study"} opportunity`] : []),
     ...(inflictsCramFatigue
       ? [`DC ${CRAM_FLAT_DC} flat check against fatigue each day until the next Study`]
       : []),
@@ -284,7 +300,8 @@ export function planStudy(
     feats,
     flags: {
       ...auto,
-      skipNext: skipNext || result.skipNext,
+      skipNext: skipNext || (!site && result.skipNext),
+      ...(site && result.skipNext ? { skipDowntime: true } : {}),
       cramFatigue: inflictsCramFatigue || (cramFatigue && !study),
     },
     summary: `${notes.join("; ")}.`,
@@ -322,7 +339,10 @@ export async function applyStudy(actor: ActorLike, entry: StudyEntry): Promise<b
     const ids = options.flatMap((option) => ownedItem(actor, option)?.id ?? []);
     if (ids.length > 0) await actor.deleteEmbeddedDocuments("Item", ids);
     state = readState(actor);
-    if (previous.skip) state.flags = { ...state.flags, skipNext: false };
+    if (previous.skip) {
+      const flag = previous.site ? "skipDowntime" : "skipNext";
+      state.flags = { ...state.flags, [flag]: false };
+    }
   }
   const { feats, flags, record } = planStudy(state, entry);
   if (entry.degree === "auto" && record.delta === 0) return false;

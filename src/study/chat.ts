@@ -38,7 +38,10 @@ export interface AutoAdvanceFlag {
 export function entryFromMessage(message: MessageLike): StudyEntry | null {
   const mod = message.flags[MODULE_ID];
   const skip = mod?.skip;
-  if (typeof skip === "string") return { id: skip, activity: "study", degree: "skipped" };
+  if (typeof skip === "string") {
+    const activity = mod?.skipActivity === "practical-research" ? "practical-research" : "study";
+    return { id: skip, activity, degree: "skipped" };
+  }
   const star = mod?.star as StarFlag | undefined;
   if (
     star &&

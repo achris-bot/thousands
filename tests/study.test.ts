@@ -1257,7 +1257,8 @@ describe("Practical Research", () => {
     await applyStudy(actor, failed);
     await applyStudy(actor, failed);
     expect(describeEntry(actor, failed).text).toContain(text);
-    expect(actor.flag.skipNext).toBe(site === "bloodsalt");
+    expect(!!actor.flag.skipDowntime).toBe(site === "bloodsalt");
+    expect(actor.flag.skipNext).toBe(false);
     expect(actor.increaseCondition.mock.calls).toEqual(
       condition ? [[condition[0], { value: condition[1], max: condition[1] }]] : [],
     );
@@ -1267,6 +1268,7 @@ describe("Practical Research", () => {
       Array(condition?.[1] ?? 0).fill([condition?.[0]]),
     );
     expect(siteTally(Object.values(actor.flag.applied!), site).penalty).toBe(0);
+    expect(!!actor.flag.skipDowntime).toBe(false);
   });
 
   it.each([
@@ -1289,11 +1291,44 @@ describe("Practical Research", () => {
     await applyStudy(actor, at("bloodsalt", "criticalFailure"));
     const ui = makeResearchUi({ kind: "primary", outcome: "success" });
     await startResearch(actor, ui);
-    expect(ui.postSkip).toHaveBeenCalledWith(actor, "pr-1");
+    expect(ui.postSkip).toHaveBeenCalledWith(actor, "pr-1", "practical-research");
     expect(ui.postResearch).not.toHaveBeenCalled();
-    await applyStudy(actor, { id: "pr-1", activity: "study", degree: "skipped" });
+    const flags = { thousands: { skip: "pr-1", skipActivity: "practical-research" } };
+    await applyStudy(actor, entryFromMessage({ flags, update: async () => undefined })!);
     await startResearch(actor, ui);
     expect(ui.postResearch).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["Study", entry("criticalFailure", { id: "study-fail" })],
+    ["Cram", entry("criticalFailure", { id: "cram-fail", activity: "cram" })],
+    ["freeform research", entry("criticalFailure", { activity: "practical-research" })],
+  ])("keeps a %s skip away from /research", async (_name, failed) => {
+    const actor = makeActor(2, 1, "conversant");
+    await applyStudy(actor, failed);
+    const research = makeResearchUi({ kind: "primary", outcome: "success" });
+    await startResearch(actor, research);
+    expect(research.postSkip).not.toHaveBeenCalled();
+    expect(research.postResearch).toHaveBeenCalledOnce();
+    expect(actor.flag.skipNext).toBe(true);
+  });
+
+  it("blocks /study after a Bloodsalt critical failure and clears it once skipped", async () => {
+    const actor = makeActor(2, 1, "conversant");
+    await applyStudy(actor, at("bloodsalt", "criticalFailure"));
+    const ui = makeUi([], { skipAppliesToCram: true });
+    await startStudy(actor, ui);
+    expect(ui.postSkip).toHaveBeenCalledWith(actor, "abc");
+    await applyStudy(actor, { id: "abc", activity: "study", degree: "skipped" });
+    expect(actor.flag).toMatchObject({ skipNext: false, skipDowntime: false });
+  });
+
+  it("keeps a pending Study skip when /research spends a Bloodsalt skip", async () => {
+    const actor = makeActor(2, 1, "conversant");
+    await applyStudy(actor, entry("criticalFailure", { id: "study-fail" }));
+    await applyStudy(actor, at("bloodsalt", "criticalFailure"));
+    await applyStudy(actor, { id: "skip", activity: "practical-research", degree: "skipped" });
+    expect(actor.flag).toMatchObject({ skipNext: true, skipDowntime: false });
   });
 
   it("totals Osibu Treasure Points to at most 4 and takes them back on a reroll", async () => {

@@ -56,7 +56,7 @@ export interface StudyUi {
     notes?: readonly string[],
   ): Promise<{ activity: StudyActivity; choice: CheckChoice } | null>;
   warn(text: string): void;
-  postSkip(actor: StudyActor, id: string): Promise<unknown>;
+  postSkip(actor: StudyActor, id: string, activity?: "practical-research"): Promise<unknown>;
   setting(key: StudySetting): boolean;
   newId(): string;
 }
@@ -212,7 +212,7 @@ export async function startStudy(actor: StudyActor, ui: StudyUi): Promise<void> 
   if (!canDoActivity("study", state.rank) || choices.length === 0) {
     return ui.warn(`${actor.name} needs a branch feat and a rank that allows Study.`);
   }
-  const skip = !!state.flags.skipNext;
+  const skip = !!(state.flags.skipNext || state.flags.skipDowntime);
   const allowed: AllowedActivities = {
     study: !skip,
     cram: cramKinds(state).length > 0 && !(skip && ui.setting("skipAppliesToCram")),
@@ -311,8 +311,8 @@ export async function startResearch(
   if (!picked) return;
   const state = validateResearchActor(picked.actor, ui);
   if (!state) return;
-  if (state.flags.skipNext) {
-    await ui.postSkip(picked.actor, ui.newId());
+  if (state.flags.skipDowntime) {
+    await ui.postSkip(picked.actor, ui.newId(), "practical-research");
     return;
   }
   const branch = state.branches[picked.kind];
