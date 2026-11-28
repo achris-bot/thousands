@@ -6,35 +6,46 @@ import {
   BRANCH_IDS,
   CRAM_FLAT_DC,
   MAX_BRANCH_LEVEL,
+  MAX_TREASURE_POINTS,
   RANKS,
+  RESEARCH_SITES,
   STUDENTS,
   STUDENT_IDS,
   applyStudyOutcome,
   autoAdvanceOnLevelUp,
   evenLevelsCrossed,
+  researchDegree,
   resolveStarOnLevelUp,
+  siteTally,
   suppressesCramFatigue,
   type BranchId,
   type BranchKind,
   type BranchState,
   type DegreeOfSuccess,
   type Rank,
+  type ResearchSiteId,
+  type SiteResult,
   type StudentId,
 } from "../rules/index.js";
 
 export type AppliedDegree = DegreeOfSuccess | "skipped" | "starred" | "auto";
 
 /** What an applied result changed, kept so a second Apply or a reroll cannot stack. */
-export interface AppliedRecord {
+export interface AppliedRecord extends SiteResult {
   degree: AppliedDegree;
   delta: number;
   star: boolean;
   skip: boolean;
+  /** Condition value before and after a site's critical failure raised it. */
+  condition?: { slug: "doomed" | "drained"; from: number; to: number };
 }
 
 /** Stored under `flags.thousands.study`; everything else about a character lives in its feats. */
 export type StudyFlags = {
+  /** A pending Study skip; Practical Research neither honors nor clears it. */
   skipNext?: boolean;
+  /** A pending downtime skip from a research site, which blocks Study and Practical Research. */
+  skipDowntime?: boolean;
   cramFatigue?: boolean;
   autoLevels?: number[];
   applied?: Record<string, AppliedRecord>;
@@ -50,8 +61,12 @@ export interface ActorLike {
   setFlag(scope: string, key: string, value: unknown): Promise<unknown>;
   createEmbeddedDocuments(type: "Item", sources: object[]): Promise<unknown>;
   deleteEmbeddedDocuments(type: "Item", ids: string[]): Promise<unknown>;
-  increaseCondition?(slug: "fatigued"): Promise<unknown>;
-  decreaseCondition?(slug: "fatigued"): Promise<unknown>;
+  increaseCondition?(
+    slug: "fatigued" | "doomed" | "drained",
+    options?: { value: number; max: number },
+  ): Promise<unknown>;
+  decreaseCondition?(slug: "fatigued" | "doomed" | "drained"): Promise<unknown>;
+  getCondition?(slug: "doomed" | "drained"): { value: number | null } | null;
 }
 
 export interface AcademiaState {
@@ -116,17 +131,66 @@ export interface StudyEntry {
   level?: number;
   cap?: number;
   note?: string;
+  /** Practical Research site preset. */
+  site?: ResearchSiteId;
+  /** False when a site needs telepathy and the researcher lacks it. */
+  telepathy?: boolean;
+}
+
+/** Chat-card lines for a result at a Practical Research site. */
+export function siteNotes(state: AcademiaState, entry: StudyEntry, outcome: Required<SiteResult>) {
+  const { site, result } = outcome;
+  const info = RESEARCH_SITES[site];
+  const others = Object.entries(state.flags.applied ?? {}).flatMap(([id, r]) =>
+    id === entry.id ? [] : [r],
+  );
+  const before = siteTally(others, site);
+  const applied = state.flags.applied?.[entry.id]?.degree === entry.degree;
+  const after = siteTally([...others, outcome], site);
+  const consequence = {
+    criticalSuccess: info.critSuccess,
+    success: undefined,
+    failure: undefined,
+    criticalFailure: info.critFailure,
+  }[result];
+  return [
+    ...(result !== entry.degree ? ["no telepathy: result is one degree worse"] : []),
+    ...(consequence ? [consequence] : []),
+    ...(info.treasure
+      ? [
+          `Treasure Points ${applied ? "" : `${before.treasure} → `}${after.treasure} (max ${MAX_TREASURE_POINTS})`,
+        ]
+      : []),
+    ...(after.penalty
+      ? [`${after.penalty} circumstance penalty to later research at ${info.label}`]
+      : []),
+  ];
 }
 
 /** Works out what applying an entry would change, without touching the actor. */
-export function planStudy(state: AcademiaState, entry: StudyEntry) {
-  const { skipNext = false, cramFatigue = false } = state.flags;
-  const auto = state.flags.autoLevels ? { autoLevels: state.flags.autoLevels } : {};
+export function planStudy(
+  state: AcademiaState,
+  entry: StudyEntry,
+): { record: AppliedRecord; feats: PF2eFeatSource[]; flags: StudyFlags; summary: string } {
+  const { skipNext = false, skipDowntime, cramFatigue = false } = state.flags;
+  // Always written once present: Foundry merges flag updates, so omitting a key keeps it.
+  const downtime = skipDowntime === undefined ? {} : { skipDowntime };
+  const auto = {
+    ...downtime,
+    ...(state.flags.autoLevels ? { autoLevels: state.flags.autoLevels } : {}),
+  };
   if (entry.degree === "skipped") {
+    // A research skip card spends only the downtime skip; a Study or Cram one spends both.
+    const research = entry.activity === "practical-research";
     return {
       record: { degree: "skipped" as const, delta: 0, star: false, skip: false },
       feats: [] as PF2eFeatSource[],
-      flags: { ...auto, skipNext: false, cramFatigue },
+      flags: {
+        ...auto,
+        ...(research || skipDowntime !== undefined ? { skipDowntime: false } : {}),
+        skipNext: research && skipNext,
+        cramFatigue,
+      },
       summary: "this opportunity is skipped and the pending skip is cleared.",
     };
   }
@@ -172,6 +236,7 @@ export function planStudy(state: AcademiaState, entry: StudyEntry) {
       record: { degree: "auto" as const, delta, star: false, skip: false },
       feats,
       flags: {
+        ...downtime,
         skipNext,
         cramFatigue,
         ...(autoLevels.length > 0 ? { autoLevels } : {}),
@@ -180,10 +245,17 @@ export function planStudy(state: AcademiaState, entry: StudyEntry) {
     };
   }
   const advantages = state.advantages ?? [];
-  const result = applyStudyOutcome(branch, entry.kind, state.characterLevel, entry.degree, {
+  const { site } = entry;
+  const outcome = site && {
+    site,
+    result: researchDegree(entry.degree, site, entry.telepathy ?? true),
+  };
+  const degree = outcome ? outcome.result : entry.degree;
+  const result = applyStudyOutcome(branch, entry.kind, state.characterLevel, degree, {
     activity: entry.activity,
     branchId: branch.id,
     advantages,
+    ...(site ? { site } : {}),
   });
   const star = result.starred && !branch.starred;
   const feats: PF2eFeatSource[] = [];
@@ -206,7 +278,7 @@ export function planStudy(state: AcademiaState, entry: StudyEntry) {
     `${BRANCHES[branch.id].label} ${branch.level} → ${result.state.level}`,
     ...(advNote ? [advNote] : []),
     ...(star ? ["starred for the next level-up"] : []),
-    ...(result.skipNext ? ["must skip the next Study opportunity"] : []),
+    ...(result.skipNext ? [`must skip the next ${site ? "downtime" : "Study"} opportunity`] : []),
     ...(inflictsCramFatigue
       ? [`DC ${CRAM_FLAT_DC} flat check against fatigue each day until the next Study`]
       : []),
@@ -214,19 +286,30 @@ export function planStudy(state: AcademiaState, entry: StudyEntry) {
       ? [`Classroom Advantage (${STUDENTS[fatigueStudent].label}): avoids Cram fatigue`]
       : []),
     ...(cramFatigue && study ? ["clears Cram fatigue"] : []),
+    ...(outcome ? siteNotes(state, entry, outcome) : []),
     ...(entry.note ? [entry.note] : []),
   ];
   return {
-    record: { degree: entry.degree, delta: result.delta, star, skip: result.skipNext },
+    record: {
+      degree: entry.degree,
+      delta: result.delta,
+      star,
+      skip: result.skipNext,
+      ...outcome,
+    },
     feats,
     flags: {
       ...auto,
-      skipNext: skipNext || result.skipNext,
+      skipNext: skipNext || (!site && result.skipNext),
+      ...(site && result.skipNext ? { skipDowntime: true } : {}),
       cramFatigue: inflictsCramFatigue || (cramFatigue && !study),
     },
     summary: `${notes.join("; ")}.`,
   };
 }
+
+const conditionValue = (actor: ActorLike, slug: "doomed" | "drained") =>
+  actor.getCondition?.(slug)?.value ?? 0;
 
 /** Applies an entry once; a different result for the same entry (a reroll) replaces the old one. */
 export async function applyStudy(actor: ActorLike, entry: StudyEntry): Promise<boolean> {
@@ -242,6 +325,12 @@ export async function applyStudy(actor: ActorLike, entry: StudyEntry): Promise<b
     ) {
       await actor.decreaseCondition?.("fatigued");
     }
+    if (previous.condition) {
+      const { slug, from, to } = previous.condition;
+      for (let n = Math.min(conditionValue(actor, slug), to) - from; n > 0; n--) {
+        await actor.decreaseCondition?.(slug);
+      }
+    }
     const branch = entry.kind && state.branches[entry.kind];
     const options = branch
       ? Array.from({ length: previous.delta }, (_, i) => levelOption(branch.id, branch.level - i))
@@ -250,7 +339,10 @@ export async function applyStudy(actor: ActorLike, entry: StudyEntry): Promise<b
     const ids = options.flatMap((option) => ownedItem(actor, option)?.id ?? []);
     if (ids.length > 0) await actor.deleteEmbeddedDocuments("Item", ids);
     state = readState(actor);
-    if (previous.skip) state.flags = { ...state.flags, skipNext: false };
+    if (previous.skip) {
+      const flag = previous.site ? "skipDowntime" : "skipNext";
+      state.flags = { ...state.flags, [flag]: false };
+    }
   }
   const { feats, flags, record } = planStudy(state, entry);
   if (entry.degree === "auto" && record.delta === 0) return false;
@@ -264,6 +356,18 @@ export async function applyStudy(actor: ActorLike, entry: StudyEntry): Promise<b
     (entry.degree === "failure" || entry.degree === "criticalFailure")
   ) {
     await actor.increaseCondition?.("fatigued");
+  }
+  const condition =
+    record.site && record.result === "criticalFailure"
+      ? RESEARCH_SITES[record.site].condition
+      : undefined;
+  if (condition) {
+    const { slug, value } = condition;
+    const from = conditionValue(actor, slug);
+    if (from < value) {
+      await actor.increaseCondition?.(slug, { value, max: value });
+      record.condition = { slug, from, to: conditionValue(actor, slug) };
+    }
   }
   const sources = feats.map((feat) => structuredClone(feat));
   if (sources.length > 0) await actor.createEmbeddedDocuments("Item", sources);
