@@ -1313,15 +1313,20 @@ describe("Practical Research", () => {
     expect(actor.flag.skipNext).toBe(true);
   });
 
-  it("blocks /study after a Bloodsalt critical failure and clears it once skipped", async () => {
-    const actor = makeActor(2, 1, "conversant");
-    await applyStudy(actor, at("bloodsalt", "criticalFailure"));
-    const ui = makeUi([], { skipAppliesToCram: true });
-    await startStudy(actor, ui);
-    expect(ui.postSkip).toHaveBeenCalledWith(actor, "abc");
-    await applyStudy(actor, { id: "abc", activity: "study", degree: "skipped" });
-    expect(actor.flag).toMatchObject({ skipNext: false, skipDowntime: false });
-  });
+  it.each([true, false])(
+    "blocks /study and Cram after a Bloodsalt critical failure (skipAppliesToCram: %s)",
+    async (skipAppliesToCram) => {
+      // prettier-ignore
+      const actor = makeActor(2, 1, "conversant");
+      await applyStudy(actor, at("bloodsalt", "criticalFailure"));
+      const ui = makeUi([["cram", "crafting"]], { skipAppliesToCram });
+      await startStudy(actor, ui);
+      expect(ui.postSkip).toHaveBeenCalledWith(actor, "abc");
+      expect(actor.skills.crafting?.roll).not.toHaveBeenCalled();
+      await applyStudy(actor, { id: "abc", activity: "study", degree: "skipped" });
+      expect(actor.flag).toMatchObject({ skipNext: false, skipDowntime: false });
+    },
+  );
 
   it("keeps a pending Study skip when /research spends a Bloodsalt skip", async () => {
     const actor = makeActor(2, 1, "conversant");

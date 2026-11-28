@@ -64,7 +64,8 @@ any character carrying the Cram fatigue flag receives a `@Check[flat|dc:8]` chat
 on the client that rested) whose roll card lets the GM **Apply** the `Fatigued` condition on a failure.
 **Practical Research** results use the same **Apply** workflow (see step 2 above). GM world settings under
 **Configure Settings** control whether both Cram checks require a branch 2+ levels below its cap and
-whether a critical-failure skip also consumes a Cram opportunity (both default to on), whether
+whether a critical-failure skip also consumes a Cram opportunity (both default to on; a Bloodsalt
+skip blocks Cram either way), whether
 **Rest for the Night** automatically rolls the Cram fatigue flat check (default off), and
 the optional even-level primary-branch auto-advance variant (default off, cap 10 or 11).
 

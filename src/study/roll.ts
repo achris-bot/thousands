@@ -215,7 +215,9 @@ export async function startStudy(actor: StudyActor, ui: StudyUi): Promise<void> 
   const skip = !!(state.flags.skipNext || state.flags.skipDowntime);
   const allowed: AllowedActivities = {
     study: !skip,
-    cram: cramKinds(state).length > 0 && !(skip && ui.setting("skipAppliesToCram")),
+    cram:
+      cramKinds(state).length > 0 &&
+      !(state.flags.skipDowntime || (state.flags.skipNext && ui.setting("skipAppliesToCram"))),
   };
   const id = ui.newId();
   if (!allowed.study && !allowed.cram) {

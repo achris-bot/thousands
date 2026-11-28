@@ -139,7 +139,7 @@ export const STUDY_SETTINGS = {
   },
   skipAppliesToCram: {
     name: "Critical-failure skip consumes Cram",
-    hint: "When enabled, a pending skip after a critical failure skips the next Study or Cram opportunity. When disabled, only Study is blocked and Cram remains available.",
+    hint: "When enabled, a pending skip after a critical failure skips the next Study or Cram opportunity. When disabled, only Study is blocked and Cram remains available. A Bloodsalt skip always blocks Cram.",
     type: Boolean,
     default: true,
   },
