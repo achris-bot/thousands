@@ -10,7 +10,7 @@ import {
   PF2E_UNLOCK_UUIDS,
   sluggify,
 } from "../src/feats/index.js";
-import { BRANCHES, BRANCH_IDS, type Activity } from "../src/rules/index.js";
+import { BRANCHES, BRANCH_IDS, INFLUENCE_FIGURES, type Activity } from "../src/rules/index.js";
 
 const root = resolve(import.meta.dirname, "..");
 
@@ -151,6 +151,13 @@ describe("real PF2e system data", () => {
     for (const b of Object.values(BRANCHES)) {
       for (const s of b.skills.filter((sk) => sk !== "lore")) {
         expect(langEn.PF2E.Skill[`${s.charAt(0).toUpperCase()}${s.slice(1)}`], s).toBeTruthy();
+      }
+    }
+    for (const fig of Object.values(INFLUENCE_FIGURES)) {
+      for (const spec of [...fig.contactSkills, ...fig.discoverSkills, ...fig.influenceSkills]) {
+        if (spec.slug === "perception" || spec.slug.endsWith("-lore")) continue;
+        const key = `${spec.slug.charAt(0).toUpperCase()}${spec.slug.slice(1)}`;
+        expect(langEn.PF2E.Skill[key], `${fig.id}:${spec.slug}`).toBeTruthy();
       }
     }
     expect(langReEn.PF2E.SpecificRule.Prompt.Skill).toBeTruthy();

@@ -1,5 +1,6 @@
 import { registerBefriend } from "./befriend/foundry.js";
 import { MODULE_ID, initMessage } from "./constants.js";
+import { registerInfluence } from "./influence/foundry.js";
 import { registerStudy } from "./study/foundry.js";
 
 export const DAILY_TOGGLE_PREFIXES = [
@@ -103,6 +104,7 @@ if (typeof Hooks !== "undefined") {
     console.log(initMessage(MODULE_ID));
     registerStudy();
     registerBefriend();
+    registerInfluence();
   });
   Hooks.on("createChatMessage", (message) => {
     void consumeDailyFeatUse(message);

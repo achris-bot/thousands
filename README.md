@@ -80,6 +80,14 @@ Type `/befriend` in chat, or run `game.modules.get("thousands").api.befriend()` 
   - **Befriend: allow skill check rolls** (default on): Disable to hide the roll option and skill/DC fields, leaving GM-recorded standing changes only (players still use `/befriend` as a read-only standings view).
   - **Befriend: attitude required to befriend** (default **Helpful**): Choose whether a student counts as befriended at **Helpful** or **Friendly**.
 
+## Diplomacy and Influence (`/influence`)
+
+Type `/influence` in chat (optionally `/influence contact`, `/influence discover`, `/influence influence`, or `/influence summary`), or run `game.modules.get("thousands").api.influence()` from a macro, to run the campaign's two Influence encounters without a separate tracking window:
+
+- **Book 4 — Mzali Diplomacy** (_Secrets of the Temple-City_, pp. 13–27): Tracks Nkiruka's master track (IP 1–8 unlocks, including Mzali Necropolis Practical Research at IP 5, 2 rounds/week at IP 4, and Walkena's audience at IP 8) plus all seven figures (Council of Mwanyisa, M'bele Numbe, Sihar, Themba Sufu, Wekesa, Worknesh, Zubari), cooperative `Contact a Mzali Figure` downtime math (7 / 4 / 2 / 1 days, halved at Sihar IP 6), cross-track circumstance bonuses and penalties, all six accompanying teacher Delegation Biases (Koride, Ahassunu, Izem, Nhyira, Mafika, Takulu), and Walkena's total-IP policy tiers (42–64 IP).
+- **Book 6 — Dignitary Luncheon** (_Shadows of the Ancients_, pp. 7–10): Tracks the four returning dignitaries (Asanda, Heveril Dagambi, Mpondo, Umanja-jinga) with their Discovery/Influence skills, DCs, and IP 2/4/6 threshold rewards (including Mpondo's crystal bead and Umanja-jinga's leaf bead).
+- **GM Apply cards**: Rolled checks and GM direct adjustments post a chat card showing active modifiers, degree shifts, newly unlocked thresholds, and automatic Nkiruka IP awards. Clicking **Apply** commits updates idempotently and cleanly replaces prior results on a reroll.
+
 ## Local development
 
 Requires Node.js 22 or later and `zip` / `unzip`.
@@ -109,7 +117,7 @@ The code in this repository is licensed under the MIT License (see [LICENSE](LIC
 
 This module uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy (paizo.com/licenses/communityuse). We are expressly prohibited from charging you to use or access this content. This module is not published, endorsed, or specifically approved by Paizo. For more information about Paizo Inc. and Paizo products, visit paizo.com.
 
-This module references material from _Pathfinder Adventure Path #169: Kindled Magic_ (Strength of Thousands, Book 1) by Alexandria Bustion and Eleanor Ferron, with additional writing by Shanyce Henley, Jenny Jarzabski, Jessica Redekop, and Mark Seifter.
+This module references material from _Pathfinder Adventure Path #169: Kindled Magic_ (Strength of Thousands, Book 1) by Alexandria Bustion and Eleanor Ferron, with additional writing by Shanyce Henley, Jenny Jarzabski, Jessica Redekop, and Mark Seifter; _Pathfinder Adventure Path #172: Secrets of the Temple-City_ (Book 4) by Luis Loza; and _Pathfinder Adventure Path #174: Shadows of the Ancients_ (Book 6) by Saif Ansari.
 
 ## Contact
 
