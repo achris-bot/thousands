@@ -1,6 +1,7 @@
 import { MODULE_ID } from "../constants.js";
 import {
   INFLUENCE_FIGURES,
+  INFLUENCE_FIGURE_IDS,
   TEACHERS,
   activeModifiers,
   canContactFigure,
@@ -15,6 +16,7 @@ import {
   planInfluence,
   walkenaPolicyTier,
   type DegreeOfSuccess,
+  type FigureProgress,
   type InfluenceAction,
   type InfluenceChange,
   type InfluenceEncounter,
@@ -208,9 +210,27 @@ function replayInfluence(
   return { state, history };
 }
 
+function replacementChanges(before: InfluenceState, after: InfluenceState): string[] {
+  return INFLUENCE_FIGURE_IDS.flatMap((id) => {
+    const info = INFLUENCE_FIGURES[id];
+    const prev = figureProgress(before, id);
+    const next = figureProgress(after, id);
+    const lines = info.thresholds
+      .filter((th) => th.ip <= prev.ip !== th.ip <= next.ip)
+      .map(
+        (th) => `${th.ip <= next.ip ? "Gained" : "Lost"}: ${info.label} IP ${th.ip}: ${th.summary}`,
+      );
+    const wasContact = contactStatus(prev);
+    const isContact = contactStatus(next);
+    if (wasContact !== isContact) lines.push(`${info.label}: ${wasContact} → ${isContact}`);
+    return lines;
+  });
+}
+
 export async function applyInfluenceEntry(
   store: InfluenceStore,
   entry: InfluenceEntry,
+  ui: Pick<InfluenceUi, "postInfluence">,
 ): Promise<boolean> {
   const current = store.read();
   const existing = current.history ?? [];
@@ -223,7 +243,16 @@ export async function applyInfluenceEntry(
       : [...existing, { id: entry.id, key: entry.key, op: entry.op }];
   const replayed = replayInfluence(base, nextEntries);
   await store.write({ ...replayed.state, base, history: replayed.history });
+  const changes = idx >= 0 ? replacementChanges(current, replayed.state) : [];
+  if (changes.length) {
+    await ui.postInfluence(["Reroll replaced an applied result:", ...changes].join("\n"));
+  }
   return true;
+}
+
+function contactStatus(progress: FigureProgress): string {
+  if (progress.contactCrit) return "contacted +1";
+  return progress.contacted ? "contacted" : "not contacted";
 }
 
 export function formatInfluenceSummary(
@@ -238,12 +267,8 @@ export function formatInfluenceSummary(
     const info = INFLUENCE_FIGURES[id];
     const prog = figureProgress(state, id);
     const status =
-      encounter === "mzali" && !info.masterTrack
-        ? prog.contactCrit
-          ? " [contacted +1]"
-          : prog.contacted
-            ? " [contacted]"
-            : ""
+      encounter === "mzali" && !info.masterTrack && (prog.contacted || prog.contactCrit)
+        ? ` [${contactStatus(prog)}]`
         : "";
     return `${info.label}: ${prog.ip}/${info.maxIp} IP${status}`;
   });

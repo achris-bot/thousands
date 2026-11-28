@@ -400,7 +400,7 @@ export function renderInfluenceCard(
     button.type = "button";
     button.addEventListener("click", async () => {
       button.disabled = true;
-      await applyInfluenceEntry(store, entry);
+      await applyInfluenceEntry(store, entry, foundryInfluenceUi);
       await message.update({ [`flags.${MODULE_ID}.appliedAt`]: Date.now() });
     });
     card.append(button);

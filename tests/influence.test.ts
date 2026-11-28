@@ -37,6 +37,8 @@ import type { MessageLike } from "../src/study/chat.js";
 
 afterEach(() => vi.unstubAllGlobals());
 
+const silent = { postInfluence: async () => undefined };
+
 function makeStore(
   initial: StoredInfluenceState = {},
 ): InfluenceStore & { state: StoredInfluenceState } {
@@ -226,8 +228,8 @@ describe("influence tracker and Foundry integration", () => {
     const entry = influenceEntryFromMessage(msg)!;
     // Nhyira upgrades Success to Critical Success (+2 IP: 3 -> 5), triggering Wekesa IP 4 -> Nkiruka IP 5.
     expect(describeInfluenceEntry(store.read(), entry).text).toContain("Wekesa: 3 → 5/8 IP");
-    expect(await applyInfluenceEntry(store, entry)).toBe(true);
-    expect(await applyInfluenceEntry(store, entry)).toBe(false);
+    expect(await applyInfluenceEntry(store, entry, silent)).toBe(true);
+    expect(await applyInfluenceEntry(store, entry, silent)).toBe(false);
     expect(store.state.figures?.wekesa?.ip).toBe(5);
     expect(store.state.figures?.nkiruka?.ip).toBe(5);
     expect(describeInfluenceEntry(store.read(), entry).done).toBe(true);
@@ -243,7 +245,7 @@ describe("influence tracker and Foundry integration", () => {
       text: "the result changed; Apply replaces the old one.",
       done: false,
     });
-    expect(await applyInfluenceEntry(store, rerollEntry)).toBe(true);
+    expect(await applyInfluenceEntry(store, rerollEntry, silent)).toBe(true);
     expect(store.state.figures?.wekesa?.ip).toBe(3);
     expect(store.state.figures?.nkiruka?.ip).toBe(4);
     expect(store.state.nkirukaAwarded).toBeUndefined();
@@ -450,15 +452,15 @@ describe("influence tracker and Foundry integration", () => {
         update: async () => undefined,
       })!;
     const store = makeStore({ figures: { nkiruka: { ip: 1 }, wekesa: { ip: 3 } } });
-    await applyInfluenceEntry(store, check("a", "influence", "wekesa", "success"));
-    await applyInfluenceEntry(store, check("b", "influence", "wekesa", "success"));
-    await applyInfluenceEntry(store, check("z", "contact", "zubari", "criticalSuccess"));
-    await applyInfluenceEntry(store, check("a", "influence", "wekesa", "failure"));
+    await applyInfluenceEntry(store, check("a", "influence", "wekesa", "success"), silent);
+    await applyInfluenceEntry(store, check("b", "influence", "wekesa", "success"), silent);
+    await applyInfluenceEntry(store, check("z", "contact", "zubari", "criticalSuccess"), silent);
+    await applyInfluenceEntry(store, check("a", "influence", "wekesa", "failure"), silent);
     expect(store.state.figures?.wekesa?.ip).toBe(4);
     expect(store.state.figures?.nkiruka?.ip).toBe(2);
     expect(store.state.figures?.zubari).toMatchObject({ contacted: true, contactCrit: true });
 
-    await applyInfluenceEntry(store, check("b", "influence", "wekesa", "failure"));
+    await applyInfluenceEntry(store, check("b", "influence", "wekesa", "failure"), silent);
     expect(store.state.figures?.wekesa?.ip).toBe(3);
     expect(store.state.figures?.nkiruka?.ip).toBe(1);
     expect(store.state.nkirukaAwarded).toBeUndefined();
@@ -505,40 +507,87 @@ describe("influence tracker and Foundry integration", () => {
 
     // Later Contact criticalSuccess on the same figure keeps both contacted and contactCrit when earlier Contact rerolls to failure.
     const critStore = makeStore({});
-    await applyInfluenceEntry(critStore, check("c1", "contact", "zubari", "success"));
-    await applyInfluenceEntry(critStore, check("c2", "contact", "zubari", "criticalSuccess"));
-    await applyInfluenceEntry(critStore, check("c1", "contact", "zubari", "failure"));
+    await applyInfluenceEntry(critStore, check("c1", "contact", "zubari", "success"), silent);
+    await applyInfluenceEntry(
+      critStore,
+      check("c2", "contact", "zubari", "criticalSuccess"),
+      silent,
+    );
+    await applyInfluenceEntry(critStore, check("c1", "contact", "zubari", "failure"), silent);
     expect(critStore.state.figures?.zubari).toEqual({ ip: 0, contacted: true, contactCrit: true });
 
     // Later GM Mark Contacted on the same figure survives rerolling an earlier Contact roll to failure.
     const markStore = makeStore({});
-    await applyInfluenceEntry(markStore, check("c1", "contact", "zubari", "success"));
-    await applyInfluenceEntry(markStore, adjust("g1", "zubari", { mode: "contact" }));
-    await applyInfluenceEntry(markStore, check("c1", "contact", "zubari", "failure"));
+    await applyInfluenceEntry(markStore, check("c1", "contact", "zubari", "success"), silent);
+    await applyInfluenceEntry(markStore, adjust("g1", "zubari", { mode: "contact" }), silent);
+    await applyInfluenceEntry(markStore, check("c1", "contact", "zubari", "failure"), silent);
     expect(markStore.state.figures?.zubari).toEqual({ ip: 0, contacted: true });
 
     // Later GM Clear Contact stays cleared even if an earlier Contact roll is rerolled.
     const clearStore = makeStore({});
-    await applyInfluenceEntry(clearStore, check("c1", "contact", "zubari", "criticalSuccess"));
-    await applyInfluenceEntry(clearStore, adjust("g1", "zubari", { mode: "clear-contact" }));
-    await applyInfluenceEntry(clearStore, check("c1", "contact", "zubari", "success"));
+    await applyInfluenceEntry(
+      clearStore,
+      check("c1", "contact", "zubari", "criticalSuccess"),
+      silent,
+    );
+    await applyInfluenceEntry(
+      clearStore,
+      adjust("g1", "zubari", { mode: "clear-contact" }),
+      silent,
+    );
+    await applyInfluenceEntry(clearStore, check("c1", "contact", "zubari", "success"), silent);
     expect(clearStore.state.figures?.zubari).toEqual({ ip: 0 });
 
     // Later GM Set IP is not shifted when an earlier same-figure Influence roll is rerolled,
     // while a roll applied after Set IP still updates cleanly on reroll.
     const setStore = makeStore({ figures: { nkiruka: { ip: 1 }, wekesa: { ip: 3 } } });
-    await applyInfluenceEntry(setStore, check("r1", "influence", "wekesa", "success"));
-    await applyInfluenceEntry(setStore, adjust("g-set", "wekesa", { mode: "set", ip: 5 }));
-    await applyInfluenceEntry(setStore, check("r2", "influence", "wekesa", "success"));
+    await applyInfluenceEntry(setStore, check("r1", "influence", "wekesa", "success"), silent);
+    await applyInfluenceEntry(setStore, adjust("g-set", "wekesa", { mode: "set", ip: 5 }), silent);
+    await applyInfluenceEntry(setStore, check("r2", "influence", "wekesa", "success"), silent);
     expect(setStore.state.figures?.wekesa?.ip).toBe(6);
     expect(setStore.state.figures?.nkiruka?.ip).toBe(2);
 
-    await applyInfluenceEntry(setStore, check("r1", "influence", "wekesa", "failure"));
+    await applyInfluenceEntry(setStore, check("r1", "influence", "wekesa", "failure"), silent);
     expect(setStore.state.figures?.wekesa?.ip).toBe(6);
     expect(setStore.state.figures?.nkiruka?.ip).toBe(2);
 
-    await applyInfluenceEntry(setStore, check("r2", "influence", "wekesa", "failure"));
+    await applyInfluenceEntry(setStore, check("r2", "influence", "wekesa", "failure"), silent);
     expect(setStore.state.figures?.wekesa?.ip).toBe(5);
     expect(setStore.state.figures?.nkiruka?.ip).toBe(2);
+  });
+
+  it("whispers rewards and Contact changes caused by replaying a rerolled result", async () => {
+    const check = (id: string, action: "contact" | "influence", figure: string, outcome: string) =>
+      influenceEntryFromMessage({
+        flags: {
+          pf2e: {
+            context: {
+              outcome,
+              options: [`thousands:influence:${id}:${action}:${figure}`],
+            },
+          },
+        },
+        update: async () => undefined,
+      })!;
+    const postInfluence = vi.fn<(text: string) => Promise<undefined>>(async () => undefined);
+    const ui = { postInfluence };
+    const store = makeStore({ figures: { nkiruka: { ip: 4 }, wekesa: { ip: 2 } } });
+    await applyInfluenceEntry(store, check("a", "influence", "wekesa", "failure"), ui);
+    await applyInfluenceEntry(store, check("b", "influence", "wekesa", "success"), ui);
+    await applyInfluenceEntry(store, check("c", "contact", "zubari", "success"), ui);
+    expect(postInfluence).not.toHaveBeenCalled();
+
+    await applyInfluenceEntry(store, check("a", "influence", "wekesa", "success"), ui);
+    const gained = postInfluence.mock.lastCall![0];
+    expect(gained).toContain("Gained: Wekesa IP 4");
+    expect(gained).toContain("Gained: Nkiruka IP 5");
+    expect(gained).toContain("Necropolis Practical Research");
+
+    await applyInfluenceEntry(store, check("a", "influence", "wekesa", "failure"), ui);
+    expect(postInfluence.mock.lastCall![0]).toContain("Lost: Nkiruka IP 5");
+
+    await applyInfluenceEntry(store, check("c", "contact", "zubari", "failure"), ui);
+    expect(postInfluence.mock.lastCall![0]).toContain("Zubari: contacted → not contacted");
+    expect(postInfluence).toHaveBeenCalledTimes(3);
   });
 });
