@@ -305,6 +305,7 @@ describe("influence tracker and Foundry integration", () => {
       traits: ["downtime"],
       extraRollOptions: [influenceOption("id1", "contact", "sihar"), "downtime"],
       modifiers: [{ mod: -2, label: "M'bele Numbe interference (< IP 1)" }],
+      messageMode: "gm",
     });
 
     // Fallback without createModifier adjusts DC directly (M'bele -2 raises effective DC 33 -> 35).
@@ -325,6 +326,7 @@ describe("influence tracker and Foundry integration", () => {
       label: "Contact (1 day): Sihar (Religion)",
       traits: ["downtime"],
       extraRollOptions: [influenceOption("id1", "contact", "sihar"), "downtime"],
+      messageMode: "gm",
     });
 
     // Summary formatting covers both Book 4 and Book 6.

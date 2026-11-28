@@ -36,6 +36,7 @@ export type InfluenceStatistic = Omit<StatisticLike, "roll"> & {
     traits: string[];
     extraRollOptions: string[];
     modifiers?: unknown[];
+    messageMode: "gm";
   }): Promise<unknown>;
 };
 
@@ -366,5 +367,6 @@ export async function startInfluence(
       ...(picked.action === "contact" ? ["downtime"] : []),
     ],
     ...(createdMods.length > 0 ? { modifiers: createdMods } : {}),
+    messageMode: "gm",
   });
 }
