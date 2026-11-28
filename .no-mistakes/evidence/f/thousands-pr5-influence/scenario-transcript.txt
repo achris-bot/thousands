@@ -1,0 +1,139 @@
+Built dist/module.js in headless Chromium against a disposable Foundry host emulator (synthetic actors and degrees)
+
+[PASS] S1 slash subcommands and macro API open the dialog for the GM
+   ok: world-scoped influenceState registered
+   ok: /influence contact preselects contact
+   ok: /influence discover preselects discover
+   ok: /influence influence preselects influence
+   ok: /influence summary preselects summary
+   ok: /influence  preselects influence
+   ok: closing dialog posts nothing
+   ok: api.influence() opens dialog
+
+[PASS] S2 Influence roll -> GM Apply card -> persisted IP, threshold announcement, one-time Nkiruka award
+   ok: rolled at listed DC 27 in GM message mode
+   ok: card previews threshold + Nkiruka award
+   ok: state unchanged before Apply
+   ok: applied once despite double click
+   ok: card shows applied, no button
+   ok: state persists across reload
+   ok: re-crossing IP 8 does not re-award Nkiruka
+   ok: criticalSuccess changes IP by 2
+   ok: success changes IP by 1
+   ok: failure changes IP by 0
+   ok: criticalFailure changes IP by -1
+   ok: unapplied GM adjustment changes nothing
+
+[PASS] S3 Nkiruka master track announces every unlock (rounds, Necropolis research IP5, Mzunu, +2, Walkena) and +2 applies across Mzali
+   ok: announces 2 rounds/week
+   ok: announces Necropolis Practical Research
+   ok: announces Mzunu
+   ok: announces +2 circumstance bonus to all skill checks in Mzali
+   ok: announces audience with Walkena
+   ok: summary shows 2 rounds
+   ok: +2 on Mzali roll
+   ok: direct roll on Nkiruka refused
+   ok: 4->5 crossing announces Necropolis research
+
+[PASS] S4 Contact a Mzali Figure: downtime days, Sihar halving, Council gate, automatic M'bele contact
+   ok: 7/4/2/1 days
+   ok: roll labelled with 4 days, downtime trait
+   ok: halved at Sihar 6: 3.5 days,2 days,1 day,1 day
+   ok: Council blocked at Nkiruka 0
+   ok: Council allowed at Nkiruka 3
+   ok: M'bele contact is automatic card
+   ok: M'bele contacted
+
+[PASS] S5 cross-track modifiers: Wekesa/M'bele/Themba/Sihar/Worknesh/Council priests/Contact crit
+   ok: M'bele -2 before IP1
+   ok: M'bele gone, Themba -2
+   ok: Sihar 8 negates Themba
+   ok: Wekesa +2 contact
+   ok: Zubari: 3 priests + M'bele +2: 2:M'bele Numbe IP 6 (combined clout),3:Council of Mwanyisa (3 priests)
+   ok: Discover: priests only, no M'bele
+   ok: Worknesh upgrade previewed
+   ok: failed contact becomes success
+   ok: Worknesh benefit used only once
+   ok: +1 after contact crit
+   ok: Clear Contact removes +1
+
+[PASS] S6 six accompanying teacher biases alter applied results; ignored on Contact
+   ok: koride/council-of-mwanyisa note on card
+   ok: koride/council-of-mwanyisa criticalSuccess -> IP 4
+   ok: koride/sihar note on card
+   ok: koride/sihar failure -> IP 2
+   ok: ahassunu/mbele-numbe note on card
+   ok: ahassunu/mbele-numbe criticalFailure -> IP 3
+   ok: izem/themba-sufu note on card
+   ok: izem/themba-sufu criticalSuccess -> IP 4
+   ok: nhyira/wekesa note on card
+   ok: nhyira/wekesa success -> IP 5
+   ok: mafika/worknesh note on card
+   ok: mafika/worknesh failure -> IP 2
+   ok: takulu/zubari note on card
+   ok: takulu/zubari failure -> IP 3
+   ok: dialog hint names bias
+   ok: teachers hidden for contact
+   ok: contact roll carries no teacher
+
+[PASS] S7 Book 6 Luncheon: four dignitaries, no Contact, skills/DC rebuilt, bead rewards at IP 6
+   ok: contact coerced to influence with Asanda skills: 30
+   ok: contact disabled, no Mzali extras
+   ok: standings list Asanda
+   ok: standings list Heveril Dagambi
+   ok: standings list Mpondo
+   ok: standings list Umanja-jinga
+   ok: no Mzali modifiers on luncheon roll
+   ok: asanda IP 6 reward announced, clamped at 6
+   ok: asanda at 6
+   ok: heveril-dagambi IP 6 reward announced, clamped at 6
+   ok: heveril-dagambi at 6
+   ok: mpondo IP 6 reward announced, clamped at 6
+   ok: mpondo at 6
+   ok: umanja-jinga IP 6 reward announced, clamped at 6
+   ok: umanja-jinga at 6
+   ok: luncheon summary
+
+[PASS] S8 summary shows Walkena policy tier boundaries from total Mzali IP
+   ok: total 41 -> below 42 (GM whisper)
+   ok: total 42 -> 42–44 IP (GM whisper)
+   ok: total 44 -> 42–44 IP (GM whisper)
+   ok: total 45 -> 45–49 IP (GM whisper)
+   ok: total 50 -> 50–54 IP (GM whisper)
+   ok: total 55 -> 55–59 IP (GM whisper)
+   ok: total 60 -> 60–64 IP (GM whisper)
+   ok: total 64 -> 60–64 IP (GM whisper)
+
+[PASS] S9 reroll earlier Contact never erases a later same-figure Contact state
+   ok: rerolled card offers replacement
+   ok: roll-crit: later contact kept {"ip":0,"contacted":true,"contactCrit":true}
+   ok: rerolled card offers replacement
+   ok: gm-plus1: later contact kept {"ip":0,"contacted":true,"contactCrit":true}
+   ok: rerolled card offers replacement
+   ok: roll-success: later contact kept {"ip":0,"contacted":true}
+   ok: sole contact is fully replaced
+   ok: contact change whispered to GM
+
+[PASS] S10 reroll earlier Influence never corrupts a later GM Set IP or other later applies
+   ok: Set IP 5 survives reroll to failure
+   ok: second reroll still 5
+   ok: other hero + other figure preserved
+   ok: same-degree reroll cannot double apply
+
+[PASS] S11 reroll replacement whispers gained and lost threshold rewards from later entries
+   ok: gain whispered
+   ok: loss whispered; IP 3-1+1
+   ok: Nkiruka +1
+   ok: Nkiruka award retracted and announced
+
+[PASS] S12 guards: off-list/unrollable skill, Sihar discover, non-numeric chat
+   ok: actor lacking skill refused
+   ok: Sihar lists no discover skills
+   ok: Sihar discover refused
+   ok: unknown subcommand opens nothing
+   ok: discover grants no IP
+
+[PASS] S13 player cannot run helper, sees no GM messages, and no result before Apply
+   ok: player refused
+   ok: player sees none of the GM-whispered messages
+   ok: even with the roll revealed, no module card/preview/button before Apply
