@@ -1,0 +1,384 @@
+
+=== S1: /research dialog - site dropdown, skill filter, auto DC, telepathy checkbox
+  site options: ["Freeform (any skill)","Bloodsalt (Book 3 p. 23; 1 month)","Prison of the Vacant Eye (Book 3 p. 51; 1 month)","Mzali Necropolis (Book 4 p. 15; 1 month)","Osibu (Book 4 pp. 52–53; 1 month)","Red Star Doorway (Book 5 p. 22; 1 week)","Hall of Reason (Book 5 pp. 42–43; 1 week)","The Endless Table (Book 6 p. 28; 1 day)"]
+  ok   site ids: ["","bloodsalt","vacant-eye","mzali-necropolis","osibu","red-star-doorway","hall-of-reason","endless-table"]
+  ok   freeform offers every skill: 16
+  ok   Bloodsalt duration: contains "1 month"
+  ok   Bloodsalt primary L4 skills: ["academia-lore","crafting","diplomacy"]
+  ok   Bloodsalt primary DC: 19
+  ok   Bloodsalt secondary L3 skills: ["arcana","diplomacy","occultism","religion"]
+  ok   Bloodsalt secondary DC: 18
+  ok   Bloodsalt telepathy checkbox visible: false
+  ok   Prison of the Vacant Eye duration: contains "1 month"
+  ok   Prison of the Vacant Eye primary L4 skills: ["academia-lore","crafting","nature","society"]
+  ok   Prison of the Vacant Eye primary DC: 19
+  ok   Prison of the Vacant Eye secondary L3 skills: ["arcana","nature","occultism","religion","society"]
+  ok   Prison of the Vacant Eye secondary DC: 18
+  ok   Prison of the Vacant Eye telepathy checkbox visible: false
+  ok   Mzali Necropolis duration: contains "1 month"
+  ok   Mzali Necropolis primary L4 skills: ["academia-lore","crafting","religion"]
+  ok   Mzali Necropolis primary DC: 19
+  ok   Mzali Necropolis secondary L3 skills: ["arcana","occultism","religion"]
+  ok   Mzali Necropolis secondary DC: 18
+  ok   Mzali Necropolis telepathy checkbox visible: false
+  ok   Osibu duration: contains "1 month"
+  ok   Osibu primary L4 skills: ["academia-lore","crafting","diplomacy","society"]
+  ok   Osibu primary DC: 19
+  ok   Osibu secondary L3 skills: ["arcana","diplomacy","occultism","religion","society"]
+  ok   Osibu secondary DC: 18
+  ok   Osibu telepathy checkbox visible: false
+  ok   Red Star Doorway duration: contains "1 week"
+  ok   Red Star Doorway primary L4 skills: ["academia-lore","crafting","occultism"]
+  ok   Red Star Doorway primary DC: 19
+  ok   Red Star Doorway secondary L3 skills: ["arcana","occultism","religion"]
+  ok   Red Star Doorway secondary DC: 18
+  ok   Red Star Doorway telepathy checkbox visible: false
+  ok   Hall of Reason duration: contains "1 week"
+  ok   Hall of Reason primary L4 skills: ["academia-lore","crafting","occultism"]
+  ok   Hall of Reason primary DC: 24
+  ok   Hall of Reason secondary L3 skills: ["arcana","occultism","religion"]
+  ok   Hall of Reason secondary DC: 23
+  ok   Hall of Reason telepathy checkbox visible: true
+  ok   The Endless Table duration: contains "1 day"
+  ok   The Endless Table primary L4 skills: ["academia-lore","crafting","nature"]
+  ok   The Endless Table primary DC: 19
+  ok   The Endless Table secondary L3 skills: ["arcana","nature","occultism","religion"]
+  ok   The Endless Table secondary DC: 18
+  ok   The Endless Table telepathy checkbox visible: false
+  ok   typed DC survives site and branch changes: "31"
+  ok   back to freeform offers every skill: 16
+--- dialog: PASS
+
+=== S2: Bloodsalt critical failure -> Apply
+  ok   card before Apply: contains "next month recovering"
+  ok   nothing changed before Apply: {}
+  card after Apply: Nahoa | Nahoa completes Practical Research at Bloodsalt for Uzunjati (Crafting DC 19): Critical Failure. | Academia: applied (+0 branch level; spends the next month recovering (no Practical Research or Rebuild Kiutu)).
+  ok   card after Apply keeps consequence: contains "next month recovering"
+  ok   conditions: {}
+  ok   history records site + result: {"site":"bloodsalt","result":"criticalFailure"}
+  ok   downtime skip only for Bloodsalt: true
+  ok   no Study skip from a site: false
+  ok   Apply button gone: 0
+  persisted flags: {"skipNext":false,"skipDowntime":true,"cramFatigue":false,"applied":{"idmx0nrs8fb":{"degree":"criticalFailure","delta":0,"star":false,"skip":true,"site":"bloodsalt","result":"criticalFailure"}}}
+
+=== S2: Prison of the Vacant Eye critical failure -> Apply
+  ok   card before Apply: contains "1 year"
+  ok   nothing changed before Apply: {}
+  card after Apply: Nahoa | Nahoa completes Practical Research at Prison of the Vacant Eye for Uzunjati (Crafting DC 19): Critical Failure. | Academia: applied (+0 branch level; cannot research at this site for 1 year).
+  ok   card after Apply keeps consequence: contains "1 year"
+  ok   conditions: {}
+  ok   history records site + result: {"site":"vacant-eye","result":"criticalFailure"}
+  ok   downtime skip only for Bloodsalt: false
+  ok   no Study skip from a site: false
+  ok   Apply button gone: 0
+  persisted flags: {"skipNext":false,"cramFatigue":false,"applied":{"idmx0nrsfrb":{"degree":"criticalFailure","delta":0,"star":false,"skip":false,"site":"vacant-eye","result":"criticalFailure"}}}
+
+=== S2: Mzali Necropolis critical failure -> Apply
+  ok   card before Apply: contains "permanently barred"
+  ok   nothing changed before Apply: {}
+  card after Apply: Nahoa | Nahoa completes Practical Research at Mzali Necropolis for Uzunjati (Crafting DC 19): Critical Failure. | Academia: applied (+0 branch level; doomed 1 for 1 month and permanently barred from this site).
+  ok   card after Apply keeps consequence: contains "permanently barred"
+  ok   conditions: {"doomed":1}
+  ok   history records site + result: {"site":"mzali-necropolis","result":"criticalFailure"}
+  ok   downtime skip only for Bloodsalt: false
+  ok   no Study skip from a site: false
+  ok   Apply button gone: 0
+  persisted flags: {"skipNext":false,"cramFatigue":false,"applied":{"idmx0nrsm8b":{"degree":"criticalFailure","delta":0,"star":false,"skip":false,"site":"mzali-necropolis","result":"criticalFailure","condition":{"slug":"doomed","from":0,"to":1}}}}
+
+=== S2: Osibu critical failure -> Apply
+  ok   card before Apply: contains "serving the city"
+  ok   nothing changed before Apply: {}
+  card after Apply: Nahoa | Nahoa completes Practical Research at Osibu for Uzunjati (Crafting DC 19): Critical Failure. | Academia: applied (+0 branch level; barred from this site until after 1 month serving the city; Treasure Points 0 (max 4)).
+  ok   card after Apply keeps consequence: contains "serving the city"
+  ok   conditions: {}
+  ok   history records site + result: {"site":"osibu","result":"criticalFailure"}
+  ok   downtime skip only for Bloodsalt: false
+  ok   no Study skip from a site: false
+  ok   Apply button gone: 0
+  persisted flags: {"skipNext":false,"cramFatigue":false,"applied":{"idmx0nrsumb":{"degree":"criticalFailure","delta":0,"star":false,"skip":false,"site":"osibu","result":"criticalFailure"}}}
+
+=== S2: Red Star Doorway critical failure -> Apply
+  ok   card before Apply: contains "1 week repairing"
+  ok   nothing changed before Apply: {}
+  card after Apply: Nahoa | Nahoa completes Practical Research at Red Star Doorway for Uzunjati (Crafting DC 19): Critical Failure. | Academia: applied (+0 branch level; must spend 1 week repairing the site before researching here again).
+  ok   card after Apply keeps consequence: contains "1 week repairing"
+  ok   conditions: {}
+  ok   history records site + result: {"site":"red-star-doorway","result":"criticalFailure"}
+  ok   downtime skip only for Bloodsalt: false
+  ok   no Study skip from a site: false
+  ok   Apply button gone: 0
+  persisted flags: {"skipNext":false,"cramFatigue":false,"applied":{"idmx0nrt11b":{"degree":"criticalFailure","delta":0,"star":false,"skip":false,"site":"red-star-doorway","result":"criticalFailure"}}}
+
+=== S2: Hall of Reason critical failure -> Apply
+  ok   card before Apply: contains "for 1 week"
+  ok   nothing changed before Apply: {}
+  card after Apply: Nahoa | Nahoa completes Practical Research at Hall of Reason for Uzunjati (Crafting DC 24): Critical Failure. | Academia: applied (+0 branch level; drained 2 and barred from this site for 1 week).
+  ok   card after Apply keeps consequence: contains "for 1 week"
+  ok   conditions: {"drained":2}
+  ok   history records site + result: {"site":"hall-of-reason","result":"criticalFailure"}
+  ok   downtime skip only for Bloodsalt: false
+  ok   no Study skip from a site: false
+  ok   Apply button gone: 0
+  persisted flags: {"skipNext":false,"cramFatigue":false,"applied":{"idmx0nrt71b":{"degree":"criticalFailure","delta":0,"star":false,"skip":false,"site":"hall-of-reason","result":"criticalFailure","condition":{"slug":"drained","from":0,"to":2}}}}
+
+=== S2: The Endless Table critical failure -> Apply
+  ok   card before Apply: contains "-2 circumstance penalty"
+  ok   nothing changed before Apply: {}
+  card after Apply: Nahoa | Nahoa completes Practical Research at The Endless Table for Uzunjati (Crafting DC 19): Critical Failure. | Academia: applied (+0 branch level; -2 circumstance penalty to later research at The Endless Table).
+  ok   card after Apply keeps consequence: contains "-2 circumstance penalty"
+  ok   conditions: {}
+  ok   history records site + result: {"site":"endless-table","result":"criticalFailure"}
+  ok   downtime skip only for Bloodsalt: false
+  ok   no Study skip from a site: false
+  ok   Apply button gone: 0
+  persisted flags: {"skipNext":false,"cramFatigue":false,"applied":{"idmx0nrtefb":{"degree":"criticalFailure","delta":0,"star":false,"skip":false,"site":"endless-table","result":"criticalFailure"}}}
+
+=== S2b: critical successes show site rewards
+  ok   bloodsalt before Apply: contains "Dragon Disciple"
+  card after Apply: Nahoa | Nahoa completes Practical Research at Bloodsalt for Uzunjati (Crafting DC 19): Critical Success. | Academia: applied (+2 branch level; unlocks the Bloodsalt Dragon Disciple feats).
+  ok   bloodsalt after Apply: contains "Dragon Disciple"
+  ok   red-star-doorway before Apply: contains "Mpondo's attitude improves by 1 step"
+  card after Apply: Nahoa | Nahoa completes Practical Research at Red Star Doorway for Uzunjati (Crafting DC 22): Critical Success. | Academia: applied (+2 branch level; Mpondo's attitude improves by 1 step).
+  ok   red-star-doorway after Apply: contains "Mpondo's attitude improves by 1 step"
+  ok   hall-of-reason before Apply: contains "Akitonian"
+  card after Apply: Nahoa | Nahoa completes Practical Research at Hall of Reason for Uzunjati (Crafting DC 29): Critical Success. | Academia: applied (+2 branch level; learns the Akitonian language).
+  ok   hall-of-reason after Apply: contains "Akitonian"
+--- critfail: PASS
+
+=== S3: hall-of-reason crit fail with existing drained 0, then hero-point reroll
+  card after Apply: Nahoa | Practical Research at Hall of Reason: Uzunjati (Crafting) | d20 1 + 12 = 13 vs DC 24: criticalFailure | Academia: applied (+0 branch level; drained 2 and barred from this site for 1 week). | Reroll (hero point)
+  ok   applied degree: "criticalFailure"
+  ok   drained after Apply (highest wins, never stacked): 2
+  card after Apply: Nahoa | Practical Research at Hall of Reason: Uzunjati (Crafting) [rerolled] | d20 19 + 12 = 31 vs DC 24: success | Academia: applied (+1 branch level).
+  ok   drained after reroll to success: 0
+
+=== S3: hall-of-reason crit fail with existing drained 1, then hero-point reroll
+  card after Apply: Nahoa | Practical Research at Hall of Reason: Uzunjati (Crafting) | d20 1 + 12 = 13 vs DC 24: criticalFailure | Academia: applied (+0 branch level; drained 2 and barred from this site for 1 week). | Reroll (hero point)
+  ok   applied degree: "criticalFailure"
+  ok   drained after Apply (highest wins, never stacked): 2
+  card after Apply: Nahoa | Practical Research at Hall of Reason: Uzunjati (Crafting) [rerolled] | d20 19 + 12 = 31 vs DC 24: success | Academia: applied (+1 branch level).
+  ok   drained after reroll to success: 1
+
+=== S3: hall-of-reason crit fail with existing drained 3, then hero-point reroll
+  card after Apply: Nahoa | Practical Research at Hall of Reason: Uzunjati (Crafting) | d20 1 + 12 = 13 vs DC 24: criticalFailure | Academia: applied (+0 branch level; drained 2 and barred from this site for 1 week). | Reroll (hero point)
+  ok   applied degree: "criticalFailure"
+  ok   drained after Apply (highest wins, never stacked): 3
+  card after Apply: Nahoa | Practical Research at Hall of Reason: Uzunjati (Crafting) [rerolled] | d20 19 + 12 = 31 vs DC 24: success | Academia: applied (+1 branch level).
+  ok   drained after reroll to success: 3
+
+=== S3: mzali-necropolis crit fail with existing doomed 0, then hero-point reroll
+  card after Apply: Nahoa | Practical Research at Mzali Necropolis: Uzunjati (Crafting) | d20 1 + 12 = 13 vs DC 19: criticalFailure | Academia: applied (+0 branch level; doomed 1 for 1 month and permanently barred from this site). | Reroll (hero point)
+  ok   applied degree: "criticalFailure"
+  ok   doomed after Apply (highest wins, never stacked): 1
+  card after Apply: Nahoa | Practical Research at Mzali Necropolis: Uzunjati (Crafting) [rerolled] | d20 19 + 12 = 31 vs DC 19: criticalSuccess | Academia: applied (+2 branch level).
+  ok   doomed after reroll to success: 0
+
+=== S3: mzali-necropolis crit fail with existing doomed 1, then hero-point reroll
+  card after Apply: Nahoa | Practical Research at Mzali Necropolis: Uzunjati (Crafting) | d20 1 + 12 = 13 vs DC 19: criticalFailure | Academia: applied (+0 branch level; doomed 1 for 1 month and permanently barred from this site). | Reroll (hero point)
+  ok   applied degree: "criticalFailure"
+  ok   doomed after Apply (highest wins, never stacked): 1
+  card after Apply: Nahoa | Practical Research at Mzali Necropolis: Uzunjati (Crafting) [rerolled] | d20 19 + 12 = 31 vs DC 19: criticalSuccess | Academia: applied (+2 branch level).
+  ok   doomed after reroll to success: 1
+
+=== S3: mzali-necropolis crit fail with existing doomed 3, then hero-point reroll
+  card after Apply: Nahoa | Practical Research at Mzali Necropolis: Uzunjati (Crafting) | d20 1 + 12 = 13 vs DC 19: criticalFailure | Academia: applied (+0 branch level; doomed 1 for 1 month and permanently barred from this site). | Reroll (hero point)
+  ok   applied degree: "criticalFailure"
+  ok   doomed after Apply (highest wins, never stacked): 3
+  card after Apply: Nahoa | Practical Research at Mzali Necropolis: Uzunjati (Crafting) [rerolled] | d20 19 + 12 = 31 vs DC 19: criticalSuccess | Academia: applied (+2 branch level).
+  ok   doomed after reroll to success: 3
+--- conditions: PASS
+
+=== S4: Hall of Reason rolled check, telepathy=false, d20=12
+  ok   rolled at DC +5: contains "vs DC 24"
+  ok   shift note shown only without telepathy: true
+  card after Apply: Nahoa | Practical Research at Hall of Reason: Uzunjati (Crafting) | d20 12 + 12 = 24 vs DC 24: success | Academia: applied (+0 branch level; no telepathy: result is one degree worse). | Reroll (hero point)
+  ok   recorded result: "failure"
+  ok   branch level: 4
+  ok   drained: 0
+
+=== S4: Hall of Reason rolled check, telepathy=true, d20=12
+  ok   rolled at DC +5: contains "vs DC 24"
+  ok   shift note shown only without telepathy: false
+  card after Apply: Nahoa | Practical Research at Hall of Reason: Uzunjati (Crafting) | d20 12 + 12 = 24 vs DC 24: success | Academia: applied (+1 branch level). | Reroll (hero point)
+  ok   recorded result: "success"
+  ok   branch level: 5
+  ok   drained: 0
+
+=== S4: Hall of Reason rolled check, telepathy=false, d20=4
+  ok   rolled at DC +5: contains "vs DC 24"
+  ok   shift note shown only without telepathy: true
+  card after Apply: Nahoa | Practical Research at Hall of Reason: Uzunjati (Crafting) | d20 4 + 12 = 16 vs DC 24: failure | Academia: applied (+0 branch level; no telepathy: result is one degree worse; drained 2 and barred from this site for 1 week). | Reroll (hero point)
+  ok   recorded result: "criticalFailure"
+  ok   branch level: 4
+  ok   drained: 2
+
+=== S4: Hall of Reason rolled check, telepathy=true, d20=4
+  ok   rolled at DC +5: contains "vs DC 24"
+  ok   shift note shown only without telepathy: false
+  card after Apply: Nahoa | Practical Research at Hall of Reason: Uzunjati (Crafting) | d20 4 + 12 = 16 vs DC 24: failure | Academia: applied (+0 branch level). | Reroll (hero point)
+  ok   recorded result: "failure"
+  ok   branch level: 4
+  ok   drained: 0
+
+=== S4b: Hall of Reason direct outcome without telepathy shifts one step
+  ok   direct card: contains "one degree worse"
+  card after Apply: Nahoa | Nahoa completes Practical Research at Hall of Reason for Uzunjati (Crafting DC 24): Critical Success. | Academia: applied (+1 branch level; no telepathy: result is one degree worse).
+  ok   crit success became success (+1): 5
+--- telepathy: PASS
+
+=== S5: Osibu Treasure Points +2/+1/+1, capped at 4, reroll takes back
+  ok   crit success: contains "Treasure Points 0 → 2"
+  card after Apply: Nahoa | Nahoa completes Practical Research at Osibu for Uzunjati (Crafting DC 19): Critical Success. | Academia: applied (+2 branch level; Treasure Points 2 (max 4)).
+  ok   applied: contains "Treasure Points 2 (max 4)"
+  ok   failure: contains "Treasure Points 2 → 3"
+  card after Apply: Nahoa | Practical Research at Osibu: Uzunjati (Crafting) | d20 5 + 12 = 17 vs DC 22: failure | Academia: applied (+0 branch level; Treasure Points 3 (max 4)). | Reroll (hero point)
+  ok   applied: contains "Treasure Points 3 (max 4)"
+  card after Apply: Nahoa | Practical Research at Osibu: Uzunjati (Crafting) [rerolled] | d20 1 + 12 = 13 vs DC 22: criticalFailure | Academia: applied (+0 branch level; barred from this site until after 1 month serving the city; Treasure Points 2 (max 4)).
+  ok   reroll to crit failure takes the point back: contains "Treasure Points 2 (max 4)"
+  ok   success: contains "Treasure Points 2 → 3"
+  card after Apply: Nahoa | Nahoa completes Practical Research at Osibu for Uzunjati (Crafting DC 22): Success. | Academia: applied (+1 branch level; Treasure Points 3 (max 4)).
+  ok   capped: contains "Treasure Points 3 → 4 (max 4)"
+  card after Apply: Nahoa | Nahoa completes Practical Research at Osibu for Uzunjati (Crafting DC 23): Critical Success. | Academia: applied (+2 branch level; Treasure Points 4 (max 4)).
+  ok   applied capped: contains "Treasure Points 4 (max 4)"
+--- treasure: PASS
+
+=== S6: The Endless Table cumulative -2 on later rolls
+  card after Apply: Nahoa | Nahoa completes Practical Research at The Endless Table for Uzunjati (Crafting DC 19): Critical Failure. | Academia: applied (+0 branch level; -2 circumstance penalty to later research at The Endless Table).
+  card after Apply: Nahoa | Nahoa completes Practical Research at The Endless Table for Uzunjati (Crafting DC 19): Critical Failure. | Academia: applied (+0 branch level; -4 circumstance penalty to later research at The Endless Table).
+  ok   second card: contains "-4 circumstance penalty"
+  ok   penalty on roll: contains "The Endless Table (circumstance) -4"
+  ok   22 - 4 = 18 vs DC 19: contains "= 18 vs DC 19"
+  ok   no penalty elsewhere: contains "= 22 vs DC 19"
+
+=== S6b: level 12 secondary branch at 6 (normal cap 6) gains at The Endless Table
+  card after Apply: Nahoa | Nahoa completes Practical Research at The Endless Table for Cascade Bearers (Arcana DC 22): Critical Success. | Academia: applied (+2 branch level).
+  ok   secondary level: 8
+  ok   no star: false
+
+=== S6b: level 12 secondary branch at 19 (normal cap 6) gains at The Endless Table
+  card after Apply: Nahoa | Nahoa completes Practical Research at The Endless Table for Cascade Bearers (Arcana DC 39): Critical Success. | Academia: applied (+1 branch level).
+  ok   secondary level: 20
+  ok   no star: false
+
+=== S6c: primary branch at character level also exceeds it at The Endless Table
+  card after Apply: Nahoa | Nahoa completes Practical Research at The Endless Table for Uzunjati (Crafting DC 30): Success. | Academia: applied (+1 branch level).
+  ok   primary level: 13
+
+=== S6d: other sites keep the normal secondary cap
+  card after Apply: Nahoa | Nahoa completes Practical Research at Osibu for Cascade Bearers (Arcana DC 22): Critical Success. | Academia: applied (+0 branch level; Treasure Points 2 (max 4)).
+  ok   secondary stays: 6
+  ok   star instead: true
+--- endless: PASS
+
+=== S7: Bloodsalt crit fail blocks the next /research (at any site) until the skip card is applied
+  card after Apply: Nahoa | Nahoa completes Practical Research at Bloodsalt for Uzunjati (Crafting DC 19): Critical Failure. | Academia: applied (+0 branch level; spends the next month recovering (no Practical Research or Rebuild Kiutu)).
+  ok   /research freeform: contains "must skip this opportunity"
+  ok   still pending until Apply: {"skipNext":false,"skipDowntime":true}
+  ok   /research osibu: contains "must skip this opportunity"
+  ok   still pending until Apply: {"skipNext":false,"skipDowntime":true}
+  card after Apply: Nahoa | Nahoa must skip this opportunity after a critical failure. | Academia: applied (+0 branch level).
+  ok   cleared: {"skipNext":false,"skipDowntime":false}
+  ok   research resumes: contains "completes Practical Research at Osibu"
+--- bloodsaltResearch: PASS
+
+=== S8: Bloodsalt crit fail blocks /study and Cram (skipAppliesToCram=true)
+  card after Apply: Nahoa | Nahoa completes Practical Research at Bloodsalt for Uzunjati (Crafting DC 19): Critical Failure. | Academia: applied (+0 branch level; spends the next month recovering (no Practical Research or Rebuild Kiutu)).
+  ok   /study posts a skip card, no dialog: contains "must skip this opportunity"
+  card after Apply: Nahoa | Nahoa must skip this opportunity after a critical failure. | Academia: applied (+0 branch level).
+  ok   cleared: {"skipNext":false,"skipDowntime":false}
+  ok   next /study allows both: {"study":true,"cram":true}
+  ok   /research not blocked afterwards: contains "completes Practical Research"
+
+=== S8: Bloodsalt crit fail blocks /study and Cram (skipAppliesToCram=false)
+  card after Apply: Nahoa | Nahoa completes Practical Research at Bloodsalt for Uzunjati (Crafting DC 19): Critical Failure. | Academia: applied (+0 branch level; spends the next month recovering (no Practical Research or Rebuild Kiutu)).
+  ok   /study posts a skip card, no dialog: contains "must skip this opportunity"
+  card after Apply: Nahoa | Nahoa must skip this opportunity after a critical failure. | Academia: applied (+0 branch level).
+  ok   cleared: {"skipNext":false,"skipDowntime":false}
+  ok   next /study allows both: {"study":true,"cram":true}
+  ok   /research not blocked afterwards: contains "completes Practical Research"
+--- bloodsaltStudy: PASS
+
+=== S9: study critical failure stays a Study skip (skipAppliesToCram=true)
+  card after Apply: Nahoa | Study: Uzunjati (Crafting) | d20 1 + 12 = 13 vs DC 19: criticalFailure | Academia: applied (+0 branch level). | Reroll (hero point)
+  ok   pending Study skip: {"skipNext":true,"skipDowntime":false}
+  ok   /research freeform proceeds: contains "completes Practical Research"
+  card after Apply: Nahoa | Nahoa completes Practical Research for Uzunjati (Arcana DC 19): Success. | Academia: applied (+1 branch level).
+  ok   /research osibu proceeds: contains "completes Practical Research"
+  card after Apply: Nahoa | Nahoa completes Practical Research at Osibu for Uzunjati (Crafting DC 20): Success. | Academia: applied (+1 branch level; Treasure Points 1 (max 4)).
+  ok   Study skip untouched by /research: {"skipNext":true,"skipDowntime":false}
+  ok   /study spends it: contains "must skip this opportunity"
+  card after Apply: Nahoa | Nahoa must skip this opportunity after a critical failure. | Academia: applied (+0 branch level).
+  ok   cleared: {"skipNext":false,"skipDowntime":false}
+
+=== S9: study critical failure stays a Study skip (skipAppliesToCram=false)
+  card after Apply: Nahoa | Study: Uzunjati (Crafting) | d20 1 + 12 = 13 vs DC 19: criticalFailure | Academia: applied (+0 branch level). | Reroll (hero point)
+  ok   pending Study skip: {"skipNext":true,"skipDowntime":false}
+  ok   /research freeform proceeds: contains "completes Practical Research"
+  card after Apply: Nahoa | Nahoa completes Practical Research for Uzunjati (Arcana DC 19): Success. | Academia: applied (+1 branch level).
+  ok   /research osibu proceeds: contains "completes Practical Research"
+  card after Apply: Nahoa | Nahoa completes Practical Research at Osibu for Uzunjati (Crafting DC 20): Success. | Academia: applied (+1 branch level; Treasure Points 1 (max 4)).
+  ok   Study skip untouched by /research: {"skipNext":true,"skipDowntime":false}
+  ok   Cram stays open, Study blocked: {"study":false,"cram":true}
+
+=== S9: cram critical failure stays a Study skip (skipAppliesToCram=true)
+  card after Apply: Nahoa | Cram: Uzunjati (Crafting) | d20 1 + 12 = 13 vs DC 19: criticalFailure | Academia: applied (+0 branch level). | Reroll (hero point)
+  ok   pending Study skip: {"skipNext":true,"skipDowntime":false}
+  ok   /research freeform proceeds: contains "completes Practical Research"
+  card after Apply: Nahoa | Nahoa completes Practical Research for Uzunjati (Arcana DC 19): Success. | Academia: applied (+1 branch level).
+  ok   /research osibu proceeds: contains "completes Practical Research"
+  card after Apply: Nahoa | Nahoa completes Practical Research at Osibu for Uzunjati (Crafting DC 20): Success. | Academia: applied (+1 branch level; Treasure Points 1 (max 4)).
+  ok   Study skip untouched by /research: {"skipNext":true,"skipDowntime":false}
+  ok   /study spends it: contains "must skip this opportunity"
+  card after Apply: Nahoa | Nahoa must skip this opportunity after a critical failure. | Academia: applied (+0 branch level).
+  ok   cleared: {"skipNext":false,"skipDowntime":false}
+
+=== S9: cram critical failure stays a Study skip (skipAppliesToCram=false)
+  card after Apply: Nahoa | Cram: Uzunjati (Crafting) | d20 1 + 12 = 13 vs DC 19: criticalFailure | Academia: applied (+0 branch level). | Reroll (hero point)
+  ok   pending Study skip: {"skipNext":true,"skipDowntime":false}
+  ok   /research freeform proceeds: contains "completes Practical Research"
+  card after Apply: Nahoa | Nahoa completes Practical Research for Uzunjati (Arcana DC 19): Success. | Academia: applied (+1 branch level).
+  ok   /research osibu proceeds: contains "completes Practical Research"
+  card after Apply: Nahoa | Nahoa completes Practical Research at Osibu for Uzunjati (Crafting DC 20): Success. | Academia: applied (+1 branch level; Treasure Points 1 (max 4)).
+  ok   Study skip untouched by /research: {"skipNext":true,"skipDowntime":false}
+  ok   Cram stays open, Study blocked: {"study":false,"cram":true}
+--- studySkip: PASS
+
+=== S10: freeform research critical failure keeps its Study-opportunity skip
+  card after Apply: Nahoa | Nahoa completes Practical Research for Uzunjati (Arcana DC 19): Critical Failure. | Academia: applied (+0 branch level).
+  ok   card wording: contains "applied"
+  ok   pending Study skip only: {"skipNext":true,"skipDowntime":false}
+  ok   /research proceeds: contains "completes Practical Research"
+  ok   /study is skipped: contains "must skip this opportunity"
+  card after Apply: Nahoa | Nahoa must skip this opportunity after a critical failure. | Academia: applied (+0 branch level).
+  ok   cleared: {"skipNext":false,"skipDowntime":false}
+--- freeform: PASS
+
+=== S11: Study skip + Bloodsalt skip pending (skipAppliesToCram=true); /research spends only Bloodsalt's
+  card after Apply: Nahoa | Nahoa completes Practical Research for Uzunjati (Arcana DC 19): Critical Failure. | Academia: applied (+0 branch level).
+  card after Apply: Nahoa | Nahoa completes Practical Research at Bloodsalt for Uzunjati (Crafting DC 19): Critical Failure. | Academia: applied (+0 branch level; spends the next month recovering (no Practical Research or Rebuild Kiutu)).
+  ok   both pending: {"skipNext":true,"skipDowntime":true}
+  ok   /research blocked: contains "must skip this opportunity"
+  card after Apply: Nahoa | Nahoa must skip this opportunity after a critical failure. | Academia: applied (+0 branch level).
+  ok   only downtime spent: {"skipNext":true,"skipDowntime":false}
+  ok   /study still skipped: contains "must skip"
+
+=== S11: Study skip + Bloodsalt skip pending (skipAppliesToCram=false); /research spends only Bloodsalt's
+  card after Apply: Nahoa | Nahoa completes Practical Research for Uzunjati (Arcana DC 19): Critical Failure. | Academia: applied (+0 branch level).
+  card after Apply: Nahoa | Nahoa completes Practical Research at Bloodsalt for Uzunjati (Crafting DC 19): Critical Failure. | Academia: applied (+0 branch level; spends the next month recovering (no Practical Research or Rebuild Kiutu)).
+  ok   both pending: {"skipNext":true,"skipDowntime":true}
+  ok   /research blocked: contains "must skip this opportunity"
+  card after Apply: Nahoa | Nahoa must skip this opportunity after a critical failure. | Academia: applied (+0 branch level).
+  ok   only downtime spent: {"skipNext":true,"skipDowntime":false}
+  ok   Study blocked, Cram open: {"study":false,"cram":true}
+
+=== S12: rerolling a Bloodsalt crit fail lifts only the downtime skip
+  card after Apply: Nahoa | Nahoa completes Practical Research for Uzunjati (Arcana DC 19): Critical Failure. | Academia: applied (+0 branch level).
+  card after Apply: Nahoa | Practical Research at Bloodsalt: Uzunjati (Crafting) | d20 1 + 12 = 13 vs DC 19: criticalFailure | Academia: applied (+0 branch level; spends the next month recovering (no Practical Research or Rebuild Kiutu)). | Reroll (hero point)
+  ok   both pending: {"skipNext":true,"skipDowntime":true}
+  card after Apply: Nahoa | Practical Research at Bloodsalt: Uzunjati (Crafting) [rerolled] | d20 19 + 12 = 31 vs DC 19: criticalSuccess | Academia: applied (+2 branch level; unlocks the Bloodsalt Dragon Disciple feats).
+  ok   downtime lifted, Study skip kept: {"skipNext":true,"skipDowntime":false}
+  ok   /research proceeds: contains "completes Practical Research"
+--- both: PASS
+  ok   page errors: []
+
+total failed checks: 0
