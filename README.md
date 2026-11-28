@@ -82,11 +82,12 @@ Type `/befriend` in chat, or run `game.modules.get("thousands").api.befriend()` 
 
 ## Diplomacy and Influence (`/influence`)
 
-Type `/influence` in chat (optionally `/influence contact`, `/influence discover`, `/influence influence`, or `/influence summary`), or run `game.modules.get("thousands").api.influence()` from a macro, to run the campaign's two Influence encounters without a separate tracking window:
+GMs type `/influence` in chat (optionally `/influence contact`, `/influence discover`, `/influence influence`, or `/influence summary`), or run `game.modules.get("thousands").api.influence()` from a macro, to run the campaign's two Influence encounters without a separate tracking window:
 
 - **Book 4 — Mzali Diplomacy** (_Secrets of the Temple-City_, pp. 13–27): Tracks Nkiruka's master track (IP 1–8 unlocks, including Mzali Necropolis Practical Research at IP 5, 2 rounds/week at IP 4, and Walkena's audience at IP 8) plus all seven figures (Council of Mwanyisa, M'bele Numbe, Sihar, Themba Sufu, Wekesa, Worknesh, Zubari), cooperative `Contact a Mzali Figure` downtime math (7 / 4 / 2 / 1 days, halved at Sihar IP 6), cross-track circumstance bonuses and penalties, all six accompanying teacher Delegation Biases (Koride, Ahassunu, Izem, Nhyira, Mafika, Takulu), and Walkena's total-IP policy tiers (42–64 IP).
 - **Book 6 — Dignitary Luncheon** (_Shadows of the Ancients_, pp. 7–10): Tracks the four returning dignitaries (Asanda, Heveril Dagambi, Mpondo, Umanja-jinga) with their Discovery/Influence skills, DCs, and IP 2/4/6 threshold rewards (including Mpondo's crystal bead and Umanja-jinga's leaf bead).
-- **GM Apply cards**: Rolled checks and GM direct adjustments post a chat card showing active modifiers, degree shifts, newly unlocked thresholds, and automatic Nkiruka IP awards. Clicking **Apply** commits updates idempotently and cleanly replaces prior results on a reroll.
+- **GM only**: The dialog, rolls, and direct adjustments (including **Mark Contacted** and **Clear Contact**) are GM-only. Summaries, direct adjustments, and automatic Contact cards are whispered to the GM. Sihar has no Discover checks.
+- **GM Apply cards**: Rolled checks and GM direct adjustments post a chat card showing degree shifts, newly unlocked thresholds, and automatic Nkiruka IP awards; players see a rolled check's result only after it is applied. Clicking **Apply** commits updates idempotently, and on a reroll replaces only that roll's earlier effect.
 
 ## Local development
 

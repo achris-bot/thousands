@@ -9,7 +9,6 @@ import {
   figureProgress,
   figuresForEncounter,
   formatDays,
-  isInfluenceEncounter,
   isInfluenceFigure,
   isTeacherId,
   mzaliRoundsPerWeek,
@@ -17,8 +16,8 @@ import {
   planInfluence,
   walkenaPolicyTier,
   type DegreeOfSuccess,
-  type FigureProgress,
   type InfluenceAction,
+  type InfluenceChange,
   type InfluenceEncounter,
   type InfluenceFigureId,
   type InfluenceModifier,
@@ -51,10 +50,11 @@ export interface InfluenceActor {
 export interface AppliedInfluenceRecord {
   key: string;
   figure: InfluenceFigureId;
-  prevFigure?: FigureProgress;
-  prevNkiruka?: FigureProgress;
-  prevNkirukaAwarded?: InfluenceFigureId[];
-  prevWorkneshIntroUsed?: boolean;
+  ipDelta: number;
+  nkirukaGranted?: number;
+  contacted?: true;
+  contactCrit?: true;
+  workneshIntro?: true;
   summary: string;
 }
 
@@ -90,20 +90,12 @@ export type InfluencePick =
       cooperating?: number;
       teachers?: TeacherId[];
     }
-  | {
-      mode: "adjust";
-      figure: InfluenceFigureId;
-      change:
-        | { mode: "delta"; amount: number }
-        | { mode: "set"; ip: number }
-        | { mode: "contact"; crit?: boolean };
-    };
+  | { mode: "adjust"; figure: InfluenceFigureId; change: InfluenceChange };
 
 export interface InfluenceUi {
   pickInfluence(args: {
     actors: readonly InfluenceActor[];
     state: StoredInfluenceState;
-    isGM: boolean;
     initialAction?: InfluenceAction | "summary";
   }): Promise<InfluencePick | null>;
   warn(text: string): void;
@@ -160,9 +152,9 @@ export function skillsForFigureAction(
 function opKey(op: InfluenceOperation): string {
   if (op.kind === "check") return `${op.action}:${op.degree}:${(op.teachers ?? []).join(",")}`;
   const c = op.change;
-  return c.mode === "contact"
-    ? `contact:${c.crit ? "crit" : "ok"}`
-    : `${c.mode}:${c.mode === "set" ? c.ip : c.amount}`;
+  if (c.mode === "contact") return `contact:${c.crit ? "crit" : "ok"}`;
+  if (c.mode === "clear-contact") return c.mode;
+  return `${c.mode}:${c.mode === "set" ? c.ip : c.amount}`;
 }
 
 export function influenceEntryFromMessage(message: MessageLike): InfluenceEntry | null {
@@ -196,6 +188,36 @@ export function describeInfluenceEntry(
   return { text: planInfluence(state, entry.op).summary, done: false };
 }
 
+/** Removes one applied entry's own effect, keeping changes made by other entries. */
+function undoInfluence(state: InfluenceState, record: AppliedInfluenceRecord): InfluenceState {
+  const { figure } = record;
+  const info = INFLUENCE_FIGURES[figure];
+  const prev = figureProgress(state, figure);
+  const ip = Math.max(0, Math.min(info.maxIp, prev.ip - record.ipDelta));
+  const next = { ...prev, ip };
+  if (record.contacted) delete next.contacted;
+  if (record.contactCrit) delete next.contactCrit;
+  const figures = { ...(state.figures ?? {}), [figure]: next };
+  let nkirukaAwarded = state.nkirukaAwarded ?? [];
+  const award = info.thresholds.find((t) => t.nkirukaIp);
+  if (
+    award &&
+    nkirukaAwarded.includes(figure) &&
+    ip < award.ip &&
+    (record.nkirukaGranted !== undefined || prev.ip >= award.ip)
+  ) {
+    nkirukaAwarded = nkirukaAwarded.filter((id) => id !== figure);
+    const nkiruka = figureProgress({ figures }, "nkiruka");
+    const granted = record.nkirukaGranted ?? award.nkirukaIp!;
+    figures.nkiruka = { ...nkiruka, ip: Math.max(0, nkiruka.ip - granted) };
+  }
+  return {
+    figures,
+    ...(nkirukaAwarded.length ? { nkirukaAwarded } : {}),
+    ...(state.workneshIntroUsed && !record.workneshIntro ? { workneshIntroUsed: true } : {}),
+  };
+}
+
 export async function applyInfluenceEntry(
   store: InfluenceStore,
   entry: InfluenceEntry,
@@ -203,44 +225,29 @@ export async function applyInfluenceEntry(
   const current = store.read();
   const prev = current.applied?.[entry.id];
   if (prev?.key === entry.key) return false;
-  let base: InfluenceState = {
-    figures: { ...(current.figures ?? {}) },
-    ...(current.nkirukaAwarded ? { nkirukaAwarded: [...current.nkirukaAwarded] } : {}),
-    ...(current.workneshIntroUsed ? { workneshIntroUsed: true } : {}),
-  };
-  if (prev) {
-    const figures = { ...(base.figures ?? {}) };
-    if (prev.prevFigure) figures[prev.figure] = prev.prevFigure;
-    else delete figures[prev.figure];
-    if (prev.figure !== "nkiruka") {
-      if (prev.prevNkiruka) figures.nkiruka = prev.prevNkiruka;
-      else delete figures.nkiruka;
-    }
-    base = {
-      figures,
-      ...(prev.prevNkirukaAwarded?.length ? { nkirukaAwarded: prev.prevNkirukaAwarded } : {}),
-      ...(prev.prevWorkneshIntroUsed ? { workneshIntroUsed: true } : {}),
-    };
-  }
-  const fig = entry.op.figure;
-  const prevFigure = base.figures?.[fig] ? { ...base.figures[fig]! } : undefined;
-  const prevNkiruka = base.figures?.nkiruka ? { ...base.figures.nkiruka } : undefined;
-  const prevNkirukaAwarded = base.nkirukaAwarded ? [...base.nkirukaAwarded] : undefined;
-  const prevWorkneshIntroUsed = base.workneshIntroUsed;
+  const base = prev ? undoInfluence(current, prev) : current;
   const planned = planInfluence(base, entry.op);
-  const applied: Record<string, AppliedInfluenceRecord> = {
-    ...(current.applied ?? {}),
-    [entry.id]: {
-      key: entry.key,
-      figure: fig,
-      ...(prevFigure ? { prevFigure } : {}),
-      ...(prevNkiruka ? { prevNkiruka } : {}),
-      ...(prevNkirukaAwarded ? { prevNkirukaAwarded } : {}),
-      ...(prevWorkneshIntroUsed ? { prevWorkneshIntroUsed: true } : {}),
-      summary: planned.summary,
-    },
+  const figure = entry.op.figure;
+  const before = figureProgress(base, figure);
+  const after = figureProgress(planned.nextState, figure);
+  const record: AppliedInfluenceRecord = {
+    key: entry.key,
+    figure,
+    ipDelta: planned.nextIp - planned.previousIp,
+    ...(planned.nkirukaDelta > 0
+      ? { nkirukaGranted: figureIp(planned.nextState, "nkiruka") - figureIp(base, "nkiruka") }
+      : {}),
+    ...(after.contacted && !before.contacted ? { contacted: true } : {}),
+    ...(after.contactCrit && !before.contactCrit ? { contactCrit: true } : {}),
+    ...(planned.nextState.workneshIntroUsed && !base.workneshIntroUsed
+      ? { workneshIntro: true }
+      : {}),
+    summary: planned.summary,
   };
-  await store.write({ ...planned.nextState, applied });
+  await store.write({
+    ...planned.nextState,
+    applied: { ...(current.applied ?? {}), [entry.id]: record },
+  });
   return true;
 }
 
@@ -283,27 +290,10 @@ export async function startInfluence(
   actors: readonly InfluenceActor[],
   store: InfluenceStore,
   ui: InfluenceUi,
-  options: {
-    isGM: boolean;
-    initialAction?: InfluenceAction | "summary";
-    encounter?: InfluenceEncounter;
-  },
+  initialAction?: InfluenceAction | "summary",
 ): Promise<void> {
   const state = store.read();
-  if (
-    options.initialAction === "summary" &&
-    options.encounter &&
-    isInfluenceEncounter(options.encounter)
-  ) {
-    await ui.postInfluence(formatInfluenceSummary(state, options.encounter));
-    return;
-  }
-  const picked = await ui.pickInfluence({
-    actors,
-    state,
-    isGM: options.isGM,
-    initialAction: options.initialAction,
-  });
+  const picked = await ui.pickInfluence({ actors, state, initialAction });
   if (!picked) return;
   if (picked.mode === "summary") {
     await ui.postInfluence(formatInfluenceSummary(state, picked.encounter));
@@ -312,10 +302,9 @@ export async function startInfluence(
   const id = ui.newId();
   const info = INFLUENCE_FIGURES[picked.figure];
   if (picked.mode === "adjust") {
-    if (!options.isGM) return ui.warn("Only the GM can directly adjust Influence Points.");
     const op: InfluenceOperation = { kind: "adjust", figure: picked.figure, change: picked.change };
     const planned = planInfluence(state, op);
-    await ui.postInfluence(`${info.label}: ${planned.summary}`, { id, op });
+    await ui.postInfluence(planned.summary, { id, op });
     return;
   }
   if (picked.action === "contact") {
@@ -340,11 +329,14 @@ export async function startInfluence(
       "Nkiruka gains Influence Points through other Mzali figures (or GM direct adjustment).",
     );
   }
+  const specs = skillsForFigureAction(picked.figure, picked.action);
+  if (picked.action === "discover" && specs.length === 0) {
+    return ui.warn(`${info.label} has no Discover checks (${info.page}).`);
+  }
   const actor = picked.actor;
   if (!actor) return ui.warn("Select a character to roll an Influence check.");
   const stat = picked.skill ? resolveStatistic(actor, picked.skill) : undefined;
   if (!stat) return ui.warn("Choose a skill the character can roll.");
-  const specs = skillsForFigureAction(picked.figure, picked.action);
   const spec = specs.find((s) => s.slug === picked.skill);
   const baseDc =
     picked.dc && Number.isFinite(picked.dc) && picked.dc > 0 ? picked.dc : (spec?.dc ?? 30);
@@ -376,5 +368,3 @@ export async function startInfluence(
     ...(createdMods.length > 0 ? { modifiers: createdMods } : {}),
   });
 }
-
-export { figureIp };

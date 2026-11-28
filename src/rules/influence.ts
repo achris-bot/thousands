@@ -431,6 +431,12 @@ const INFLUENCE_IP_DELTA: Record<DegreeOfSuccess, number> = {
   criticalSuccess: 2, success: 1, failure: 0, criticalFailure: -1,
 };
 
+export type InfluenceChange =
+  | { mode: "delta"; amount: number }
+  | { mode: "set"; ip: number }
+  | { mode: "contact"; crit?: boolean }
+  | { mode: "clear-contact" };
+
 export type InfluenceOperation =
   | {
       kind: "check";
@@ -439,14 +445,7 @@ export type InfluenceOperation =
       degree: DegreeOfSuccess;
       teachers?: readonly TeacherId[];
     }
-  | {
-      kind: "adjust";
-      figure: InfluenceFigureId;
-      change:
-        | { mode: "delta"; amount: number }
-        | { mode: "set"; ip: number }
-        | { mode: "contact"; crit?: boolean };
-    };
+  | { kind: "adjust"; figure: InfluenceFigureId; change: InfluenceChange };
 
 export interface InfluenceOutcome {
   nextState: InfluenceState;
@@ -473,8 +472,11 @@ export function planInfluence(state: InfluenceState, op: InfluenceOperation): In
 
   if (op.kind === "adjust") {
     if (op.change.mode === "contact") {
-      nextProg = { ...prev, contacted: true, ...(op.change.crit ? { contactCrit: true } : {}) };
+      nextProg = { ip: prev.ip, contacted: true, ...(op.change.crit ? { contactCrit: true } : {}) };
       notes.push(`${info.label}: contacted${op.change.crit ? " (+1 Discover/Influence)" : ""}`);
+    } else if (op.change.mode === "clear-contact") {
+      nextProg = { ip: prev.ip };
+      notes.push(`${info.label}: contact cleared`);
     } else {
       const raw = op.change.mode === "set" ? op.change.ip : prev.ip + op.change.amount;
       const ip = Math.max(0, Math.min(info.maxIp, Math.trunc(raw)));

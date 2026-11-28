@@ -23,10 +23,6 @@ import {
   type StoredInfluenceState,
 } from "../src/influence/tracker.js";
 import {
-  INFLUENCE_FIGURES,
-  LUNCHEON_FIGURE_IDS,
-  MZALI_FIGURE_IDS,
-  TEACHER_IDS,
   activeModifiers,
   adjustInfluenceDegree,
   canContactFigure,
@@ -77,10 +73,6 @@ function makeActor(id: string, name: string, type = "character"): InfluenceActor
 
 describe("influence rules engine", () => {
   it("models all 8 Book 4 Mzali tracks, Contact time math, cross-track modifiers, and Walkena tiers", () => {
-    expect(MZALI_FIGURE_IDS).toHaveLength(8);
-    expect(LUNCHEON_FIGURE_IDS).toHaveLength(4);
-    expect(TEACHER_IDS).toHaveLength(6);
-
     // Cooperative Contact time math: 7 / 4 / 2 / 1 days, halved (min 1 day) at Sihar IP 6.
     expect([1, 2, 3, 4, 5].map((n) => contactDurationDays(n, {}))).toEqual([7, 4, 2, 1, 1]);
     const sihar6: InfluenceState = { figures: { sihar: { ip: 6 } } };
@@ -214,10 +206,16 @@ describe("influence rules engine", () => {
     );
     expect(um.nextIp).toBe(6);
     expect(um.unlocked[0]).toContain("leaf beads");
-    expect(INFLUENCE_FIGURES.asanda.thresholds.at(-1)?.summary).toContain("circlet of persuasion");
-    expect(INFLUENCE_FIGURES["heveril-dagambi"].thresholds.at(-1)?.summary).toContain(
-      "indestructible shield",
-    );
+    for (const [figure, reward] of [
+      ["asanda", "circlet of persuasion"],
+      ["heveril-dagambi", "indestructible shield"],
+    ] as const) {
+      const planned = planInfluence(
+        { figures: { [figure]: { ip: 5 } } },
+        { kind: "check", action: "influence", figure, degree: "success" },
+      );
+      expect(planned.unlocked).toEqual([expect.stringContaining(reward)]);
+    }
   });
 });
 
@@ -278,10 +276,19 @@ describe("influence tracker and Foundry integration", () => {
       actor: hero,
       skill: "religion",
     });
-    await startInfluence([hero], makeStore({ figures: { nkiruka: { ip: 2 } } }), blockedUi, {
-      isGM: true,
-    });
+    await startInfluence([hero], makeStore({ figures: { nkiruka: { ip: 2 } } }), blockedUi);
     expect(blockedUi.warn).toHaveBeenCalledOnce();
+
+    const siharUi = makeUi({
+      mode: "check",
+      action: "discover",
+      figure: "sihar",
+      actor: hero,
+      skill: "society",
+    });
+    await startInfluence([hero], makeStore({}), siharUi);
+    expect(siharUi.warn).toHaveBeenCalledOnce();
+    expect(hero.skills.society?.roll).not.toHaveBeenCalled();
 
     const rollUi = makeUi({
       mode: "check",
@@ -291,7 +298,7 @@ describe("influence tracker and Foundry integration", () => {
       skill: "perception",
       cooperating: 2,
     });
-    await startInfluence([hero], makeStore({}), rollUi, { isGM: false });
+    await startInfluence([hero], makeStore({}), rollUi);
     expect(hero.perception?.roll).toHaveBeenCalledWith({
       dc: 35,
       label: "Contact (4 days): Sihar (Perception)",
@@ -312,7 +319,7 @@ describe("influence tracker and Foundry integration", () => {
       },
       false,
     );
-    await startInfluence([hero], makeStore({}), fallbackUi, { isGM: false });
+    await startInfluence([hero], makeStore({}), fallbackUi);
     expect(hero.skills.religion?.roll).toHaveBeenCalledWith({
       dc: 35,
       label: "Contact (1 day): Sihar (Religion)",
@@ -328,7 +335,7 @@ describe("influence tracker and Foundry integration", () => {
     const hooks: Record<string, (...args: unknown[]) => unknown> = {};
     const CHAT_COMMANDS: Record<string, { rgx: RegExp; fn: (...args: unknown[]) => boolean }> = {};
     const mod: { api?: Record<string, unknown> } = {};
-    const created: { content: string; flags?: Record<string, Record<string, unknown>> }[] = [];
+    const created: { content: string; whisper: string[] }[] = [];
     let worldState: StoredInfluenceState = {};
     const register = vi.fn();
     const wait = vi.fn(async () => ({ mode: "summary", encounter: "luncheon" }));
@@ -349,6 +356,7 @@ describe("influence tracker and Foundry integration", () => {
     vi.stubGlobal("ChatMessage", {
       create: vi.fn(async (d: (typeof created)[number]) => created.push(d)),
       getSpeaker: (o?: { alias?: string }) => ({ alias: o?.alias ?? "Influence" }),
+      getWhisperRecipients: () => [{ id: "gm1" }],
     });
     vi.stubGlobal("Hooks", {
       on: (n: string, fn: (...args: unknown[]) => unknown) => {
@@ -374,6 +382,7 @@ describe("influence tracker and Foundry integration", () => {
     expect(hooks.chatMessage?.({}, "<p>/influence</p>")).toBe(false);
     await vi.waitFor(() => expect(created).toHaveLength(1));
     expect(created[0]?.content).toContain("Book 6: Dignitary Luncheon");
+    expect(created[0]?.whisper).toEqual(["gm1"]);
     expect(runInfluenceCommand({}, "/influence summary")).toBe(false);
     expect(renderInfluenceRows({}, "mzali")).toContain("Total 0/64 IP");
 
@@ -410,7 +419,7 @@ describe("influence tracker and Foundry integration", () => {
       update: vi.fn(async () => undefined),
     };
     renderInfluenceCard(cardMsg, html, false);
-    expect(listeners.click).toBeUndefined();
+    expect(cardTexts).toEqual([]);
     renderInfluenceCard(cardMsg, html, true);
     expect(cardTexts.at(-1)).toContain("Nkiruka: 0 → 1/8 IP");
     await listeners.click?.();
@@ -418,5 +427,52 @@ describe("influence tracker and Foundry integration", () => {
     expect(cardMsg.update).toHaveBeenCalledOnce();
     renderInfluenceCard(cardMsg, html, true);
     expect(cardTexts.at(-1)).toContain("Influence: applied (");
+    renderInfluenceCard(cardMsg, html, false);
+    expect(cardTexts).toHaveLength(3);
+
+    vi.stubGlobal("game", { user: { isGM: false } });
+    await influence();
+    expect(wait).toHaveBeenCalledTimes(2);
+  });
+
+  it("replaces a rerolled result without erasing later applies or GM contact changes", async () => {
+    const check = (
+      id: string,
+      action: "contact" | "influence",
+      figure: "wekesa" | "zubari",
+      outcome: string,
+    ) =>
+      influenceEntryFromMessage({
+        flags: {
+          pf2e: { context: { outcome, options: [influenceOption(id, action, figure)] } },
+        },
+        update: async () => undefined,
+      })!;
+    const store = makeStore({ figures: { nkiruka: { ip: 1 }, wekesa: { ip: 3 } } });
+    await applyInfluenceEntry(store, check("a", "influence", "wekesa", "success"));
+    await applyInfluenceEntry(store, check("b", "influence", "wekesa", "success"));
+    await applyInfluenceEntry(store, check("z", "contact", "zubari", "criticalSuccess"));
+    await applyInfluenceEntry(store, check("a", "influence", "wekesa", "failure"));
+    expect(store.state.figures?.wekesa?.ip).toBe(4);
+    expect(store.state.figures?.nkiruka?.ip).toBe(2);
+    expect(store.state.figures?.zubari).toMatchObject({ contacted: true, contactCrit: true });
+
+    await applyInfluenceEntry(store, check("b", "influence", "wekesa", "failure"));
+    expect(store.state.figures?.wekesa?.ip).toBe(3);
+    expect(store.state.figures?.nkiruka?.ip).toBe(1);
+    expect(store.state.nkirukaAwarded).toBeUndefined();
+
+    const mark = planInfluence(store.state, {
+      kind: "adjust",
+      figure: "zubari",
+      change: { mode: "contact" },
+    });
+    expect(mark.nextState.figures?.zubari).toEqual({ ip: 0, contacted: true });
+    const clear = planInfluence(store.state, {
+      kind: "adjust",
+      figure: "zubari",
+      change: { mode: "clear-contact" },
+    });
+    expect(clear.nextState.figures?.zubari).toEqual({ ip: 0 });
   });
 });

@@ -16,6 +16,7 @@ import {
   mzaliTotalIp,
   walkenaPolicyTier,
   type InfluenceAction,
+  type InfluenceChange,
   type InfluenceEncounter,
   type InfluenceFigureId,
   type InfluenceState,
@@ -25,7 +26,6 @@ import type { MessageLike } from "../study/chat.js";
 import {
   applyInfluenceEntry,
   describeInfluenceEntry,
-  formatInfluenceSummary,
   influenceEntryFromMessage,
   skillsForFigureAction,
   startInfluence,
@@ -49,6 +49,7 @@ declare const Hooks: { on(hook: string, callback: Hook): number };
 declare const ChatMessage: {
   create(data: object): Promise<unknown>;
   getSpeaker(o?: { actor?: unknown; alias?: string }): object;
+  getWhisperRecipients(name: string): { id: string }[];
 };
 declare const game: {
   user: { isGM: boolean; character?: InfluenceActor | null };
@@ -146,25 +147,21 @@ function buildSkillOptions(
   return { html: opts.join(""), defaultDc: specs[0]?.dc ?? 30 };
 }
 
-function parseAdjustValue(
-  action: string,
-  setIp: number,
-):
-  | { mode: "delta"; amount: number }
-  | { mode: "set"; ip: number }
-  | { mode: "contact"; crit?: boolean }
-  | null {
+const CONTACT_ACTIONS = ["contact", "adj:contact", "adj:contact-crit", "adj:contact-clear"];
+
+function parseAdjustValue(action: string, setIp: number): InfluenceChange | null {
   if (action === "adj:1" || action === "adj:2" || action === "adj:-1") {
     return { mode: "delta", amount: Number(action.slice(4)) };
   }
   if (action === "adj:set") return { mode: "set", ip: Number.isFinite(setIp) ? setIp : 0 };
   if (action === "adj:contact") return { mode: "contact" };
   if (action === "adj:contact-crit") return { mode: "contact", crit: true };
+  if (action === "adj:contact-clear") return { mode: "clear-contact" };
   return null;
 }
 
 const foundryInfluenceUi: InfluenceUi = {
-  async pickInfluence({ actors, state, isGM, initialAction }) {
+  async pickInfluence({ actors, state, initialAction }) {
     const esc = (s: string) => foundry.utils.escapeHTML(s);
     const first = actors[0];
     const defaultAction = initialAction ?? "influence";
@@ -187,16 +184,13 @@ const foundryInfluenceUi: InfluenceUi = {
       `<option value="discover"${defaultAction === "discover" ? " selected" : ""}>Discover</option>`,
       `<option value="influence"${defaultAction === "influence" ? " selected" : ""}>Influence</option>`,
       `<option value="summary"${defaultAction === "summary" ? " selected" : ""}>Post Summary to Chat</option>`,
-      ...(isGM
-        ? [
-            `<option value="adj:1">GM: +1 IP</option>`,
-            `<option value="adj:2">GM: +2 IP</option>`,
-            `<option value="adj:-1">GM: -1 IP</option>`,
-            `<option value="adj:set">GM: Set IP</option>`,
-            `<option value="adj:contact">GM: Mark Contacted</option>`,
-            `<option value="adj:contact-crit">GM: Mark Contacted (+1)</option>`,
-          ]
-        : []),
+      `<option value="adj:1">GM: +1 IP</option>`,
+      `<option value="adj:2">GM: +2 IP</option>`,
+      `<option value="adj:-1">GM: -1 IP</option>`,
+      `<option value="adj:set">GM: Set IP</option>`,
+      `<option value="adj:contact">GM: Mark Contacted</option>`,
+      `<option value="adj:contact-crit">GM: Mark Contacted (+1)</option>`,
+      `<option value="adj:contact-clear">GM: Clear Contact</option>`,
     ].join("");
     const teacherBoxes = TEACHER_IDS.map(
       (t) =>
@@ -252,15 +246,11 @@ const foundryInfluenceUi: InfluenceUi = {
         const syncHint = () => {
           const enc = (encEl?.value ?? "mzali") as InfluenceEncounter;
           const isLuncheon = enc === "luncheon";
-          for (const valKey of ["contact", "adj:contact", "adj:contact-crit"]) {
+          for (const valKey of CONTACT_ACTIONS) {
             const opt = actEl?.querySelector<HTMLOptionElement>(`option[value="${valKey}"]`);
             if (opt) opt.disabled = isLuncheon;
           }
-          if (
-            isLuncheon &&
-            actEl &&
-            ["contact", "adj:contact", "adj:contact-crit"].includes(actEl.value)
-          ) {
+          if (isLuncheon && actEl && CONTACT_ACTIONS.includes(actEl.value)) {
             actEl.value = "influence";
           }
           const act = actEl?.value ?? "influence";
@@ -296,21 +286,18 @@ const foundryInfluenceUi: InfluenceUi = {
             hintEl.textContent = "";
           }
         };
+        const sync = () => {
+          syncHint();
+          syncSkills();
+        };
         encEl?.addEventListener("change", () => {
           const enc = (encEl.value === "luncheon" ? "luncheon" : "mzali") as InfluenceEncounter;
           if (figEl) figEl.innerHTML = figOpts(enc);
           if (tbody) tbody.innerHTML = renderInfluenceRows(state, enc);
-          syncSkills();
-          syncHint();
+          sync();
         });
-        figEl?.addEventListener("change", () => {
-          syncSkills();
-          syncHint();
-        });
-        actEl?.addEventListener("change", () => {
-          syncSkills();
-          syncHint();
-        });
+        figEl?.addEventListener("change", sync);
+        actEl?.addEventListener("change", sync);
         actorEl?.addEventListener("change", syncSkills);
         coopEl?.addEventListener("change", syncHint);
         skillEl?.addEventListener("change", () => {
@@ -321,8 +308,7 @@ const foundryInfluenceUi: InfluenceUi = {
         for (const box of root.querySelectorAll('input[name="teacher"]')) {
           box.addEventListener("change", syncHint);
         }
-        syncSkills();
-        syncHint();
+        sync();
       },
       buttons: [
         {
@@ -375,6 +361,7 @@ const foundryInfluenceUi: InfluenceUi = {
     return ChatMessage.create({
       speaker,
       content: html,
+      whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
       ...(data ? { flags: { [MODULE_ID]: { influence: data } } } : {}),
     });
   },
@@ -393,11 +380,14 @@ const foundryInfluenceUi: InfluenceUi = {
 const isCharacter = (a?: InfluenceActor | null): a is InfluenceActor =>
   !!a && (!a.type || a.type === "character");
 
+/** Runs the Influence helper (GM only) for the given actor, selected token, or world characters. */
 export async function influence(
   actor?: InfluenceActor | null,
-  options?: { action?: InfluenceAction | "summary"; encounter?: InfluenceEncounter },
+  options?: { action?: InfluenceAction | "summary" },
 ): Promise<void> {
-  const isGM = game.user.isGM;
+  if (!game.user.isGM) {
+    return ui.notifications.warn("Only the GM can run the Influence helper.");
+  }
   const controlled = canvas.tokens?.controlled.find((t) => isCharacter(t.actor))?.actor ?? null;
   const assigned = isCharacter(game.user.character) ? game.user.character : null;
   const selected = controlled ?? assigned;
@@ -405,19 +395,11 @@ export async function influence(
     ? isCharacter(actor)
       ? [actor]
       : []
-    : isGM
-      ? [
-          ...(selected ? [selected] : []),
-          ...[...(game.actors ?? [])].filter((a) => isCharacter(a) && a !== selected),
-        ]
-      : selected
-        ? [selected]
-        : [];
-  await startInfluence(candidates, worldInfluenceStore, foundryInfluenceUi, {
-    isGM,
-    initialAction: options?.action,
-    encounter: options?.encounter,
-  });
+    : [
+        ...(selected ? [selected] : []),
+        ...[...(game.actors ?? [])].filter((a) => isCharacter(a) && a !== selected),
+      ];
+  await startInfluence(candidates, worldInfluenceStore, foundryInfluenceUi, options?.action);
 }
 
 export function renderInfluenceCard(
@@ -429,6 +411,7 @@ export function renderInfluenceCard(
   const entry = influenceEntryFromMessage(message);
   if (!entry) return;
   const { text, done } = describeInfluenceEntry(store.read(), entry);
+  if (!isGM && !done) return;
   const card = document.createElement("div");
   card.className = "thousands-study thousands-influence";
   card.append(Object.assign(document.createElement("p"), { textContent: `Influence: ${text}` }));
@@ -482,5 +465,3 @@ export function registerInfluence(): void {
     renderInfluenceCard(message, html, game.user.isGM),
   );
 }
-
-export { formatInfluenceSummary };
