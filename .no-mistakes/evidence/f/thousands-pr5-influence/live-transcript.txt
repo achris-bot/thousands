@@ -1,0 +1,213 @@
+Product: vite build of src/module.ts at target commit, run in headless Chromium against a disposable Foundry/PF2e host emulator (synthetic actors and degrees).
+
+== S1 GM slash subcommands and macro API open the preselected dialog
+   ok: /influence contact preselects contact  [contact]
+   ok: /influence discover preselects discover  [discover]
+   ok: /influence influence preselects influence  [influence]
+   ok: /influence summary preselects summary  [summary]
+   ok: /influence preselects influence  [influence]
+   ok: /INFLUENCE Summary preselects summary  [summary]
+   ok: closing dialog posts nothing
+   ok: api.influence() opens dialog
+   ok: unknown subcommand opens no dialog
+   ok: summary posted as GM whisper
+   ok: no page errors
+   => PASS S1
+
+== S2 Influence roll -> GM Apply card -> persisted IP with threshold and one-time Nkiruka award
+   screenshot: live-01-dialog-influence.png
+   ok: rolled Mzali Lore at listed DC 31, GM message mode  [{"dc":31,"mode":"gm"}]
+   ok: card previews IP, threshold, Nkiruka  [Influence: Wekesa: 3 → 4/8 IP; Nkiruka: 0 → 1/8 IP; Wekesa IP 4: Shares approval with Nkiruka; +1 Nkiruka IP; 30 XP (p. 23); Nkiruka IP 1: Initial meeting complete (Book 4 p. 15).
+
+Apply]
+   ok: state unchanged before Apply
+   screenshot: live-02-pending-apply.png
+   ok: applied exactly once despite double click
+   ok: card shows applied, no button
+   screenshot: live-03-applied.png
+   ok: state and applied card survive reload
+   ok: re-crossing IP 4 does not re-award Nkiruka  [Influence: applied (Wekesa: 3 → 4/8 IP; Wekesa IP 4: Shares approval with Nkiruka; +1 Nkiruka IP; 30 XP (p. 23)).]
+   ok: criticalSuccess: 4 -> 6  [6]
+   ok: success: 4 -> 5  [5]
+   ok: failure: 4 -> 4  [4]
+   ok: criticalFailure: 4 -> 3  [3]
+   ok: unapplied GM adjustment changes nothing
+   ok: no page errors
+   => PASS S2
+
+== S3 Nkiruka master track announces every unlock and grants +2 across Mzali at IP 7
+   ok: 4->5 announces Necropolis research  [Influence: Nkiruka: 4 → 5/8 IP; Nkiruka IP 5: Unlocks Mzali Necropolis Practical Research; 30 XP (p. 15).
+
+Apply]
+   ok: announces 2 rounds/week
+   ok: announces Necropolis Practical Research
+   ok: announces Mzunu
+   ok: announces +2 circumstance bonus to all skill checks in Mzali
+   ok: announces audience with Walkena
+   screenshot: live-04-nkiruka-unlocks.png
+   ok: +2 modifier on Mzali roll
+   ok: direct roll on Nkiruka refused
+   ok: summary shows 2 rounds/week
+   ok: no page errors
+   => PASS S3
+
+== S4 Contact a Mzali Figure: downtime days, Sihar halving, Council gate, automatic M'bele
+   ok: 7/4/2/1 days  [1 week (7 days) | 4 days | 2 days | 1 day]
+   screenshot: live-05-dialog-contact.png
+   ok: roll labelled 4 days, downtime trait, DC 30  [Contact (4 days): Wekesa (Perception)]
+   ok: not halved at Sihar 5  [1 week (7 days) | 4 days | 2 days | 1 day]
+   ok: halved (min 1) at Sihar 6  [3.5 days | 2 days | 1 day | 1 day]
+   ok: Council blocked at Nkiruka 2
+   ok: Council allowed at Nkiruka 3
+   ok: M'bele contact is a no-roll card
+   ok: M'bele contacted
+   ok: no page errors
+   => PASS S4
+
+== S5 cross-track modifiers: M'bele, Themba, Sihar, Wekesa, Council priests, Worknesh, Contact crit
+   ok: M'bele -2 before IP 1  [["-2:M'bele Numbe interference (< IP 1)"]]
+   ok: M'bele penalty gone; Themba -2 at IP 2  [["-2:Themba Sufu surveillance (IP 2–5)"]]
+   ok: Sihar 8 negates Themba  [[]]
+   ok: Wekesa IP 6 +2 Contact  [["2:Wekesa IP 6 (citizen goodwill)"]]
+   ok: Zubari Influence +2 M'bele, +3 priests  [["2:M'bele Numbe IP 6 (combined clout)","3:Council of Mwanyisa (3 priests)"]]
+   ok: Discover: priests only  [["3:Council of Mwanyisa (3 priests)"]]
+   ok: card previews Worknesh upgrade  [Influence: Zubari: contacted; Worknesh IP 2 introduction upgrades Contact to Success.
+
+Apply]
+   ok: failed Contact becomes success
+   ok: Worknesh benefit used only once
+   ok: +1 after Contact crit  [["1:Contact critical success"]]
+   ok: Clear Contact removes +1  [[]]
+   ok: no page errors
+   => PASS S5
+
+== S6 six accompanying teacher biases change applied results and are ignored on Contact
+   ok: koride/council-of-mwanyisa criticalSuccess: 3 -> 4  [Influence: Council of Mwanyisa: 3 → 4/8 IP; Koride downgrades crit successes to successes (p. 17); Council of Mwanyisa IP 4: 2nd high priest won over (+2 total vs. Zubari); 30 XP (pp. 16, 26).
+
+Apply]
+   ok: koride/sihar failure: 3 -> 2  [Influence: Sihar: 3 → 2/8 IP; Koride turns failures into critical failures (p. 20).
+
+Apply]
+   ok: ahassunu/mbele-numbe criticalFailure: 3 -> 3  [Influence: M'bele Numbe remains 3/8 IP; Ahassunu downgrades crit failures to failures (p. 18).
+
+Apply]
+   ok: izem/themba-sufu criticalSuccess: 3 -> 4  [Influence: Themba Sufu: 3 → 4/8 IP; Izem downgrades crit successes to successes (p. 21); Nkiruka: 0 → 1/8 IP; Themba Sufu IP 4: Reports positively to Nkiruka; +1 Nkiruka IP; 30 XP (p. 21); Nkiruka IP 1: Initial meeting complete (Book 4 p. 15).
+
+Apply]
+   ok: nhyira/wekesa success: 3 -> 5  [Influence: Wekesa: 3 → 5/8 IP; Nhyira upgrades successes to critical successes (p. 23); Nkiruka: 1 → 2/8 IP; Wekesa IP 4: Shares approval with Nkiruka; +1 Nkiruka IP; 30 XP (p. 23); Nkiruka IP 2: Escort detail ended; free movement in Mzali; 30 XP (p. 15).
+
+Apply]
+   ok: mafika/worknesh failure: 3 -> 2  [Influence: Worknesh: 3 → 2/8 IP; Mafika turns failures into critical failures (p. 24).
+
+Apply]
+   ok: takulu/zubari failure: 3 -> 3  [Influence: Zubari remains 3/8 IP; Takulu lets a failed Influence check reroll (fortune, p. 26).
+
+Apply]
+   ok: dialog hint names bias
+   screenshot: live-06-dialog-teacher-hint.png
+   ok: teachers hidden for Contact
+   ok: hidden ticked teacher not carried onto Contact  [Contact (1 week (7 days)): Wekesa (Perception)]
+   ok: no page errors
+   => PASS S6
+
+== S7 Book 6 Luncheon: four dignitaries, no Contact, skills/DC rebuilt, bead rewards at IP 6
+   ok: Contact coerced to Influence; Asanda skills and DC 30 rebuilt  [["nantambu-lore","performance","society","crafting","diplomacy","deception"]]
+   ok: four dignitaries  [["asanda","heveril-dagambi","mpondo","umanja-jinga"]]
+   ok: Contact disabled, no Mzali extras  [["contact","adj:contact","adj:contact-crit","adj:contact-clear"]]
+   screenshot: live-07-dialog-luncheon.png
+   ok: Asanda rolled at DC 30 with no Mzali modifiers
+   ok: asanda IP 6 announces circlet of persuasion
+   ok: asanda clamped at 6
+   ok: heveril-dagambi IP 6 announces indestructible shield
+   ok: heveril-dagambi clamped at 6
+   ok: mpondo IP 6 announces crystal bead
+   ok: mpondo clamped at 6
+   ok: umanja-jinga IP 6 announces leaf bead
+   ok: umanja-jinga clamped at 6
+   screenshot: live-08-luncheon-beads.png
+   ok: luncheon summary  [Influence · whisper to GM
+
+Book 6: Dignitary Luncheon (pp. 7–10)
+
+Asanda: 6/6 IP
+
+Heveril Dagambi: 6/6 IP
+
+Mpondo: 6/6 IP
+
+Umanja-jinga: 6/6 IP]
+   ok: no page errors
+   => PASS S7
+
+== S8 summary reports Walkena policy tier boundaries from total Mzali IP
+   ok: total 41 -> below 42  [Walkena total: 41/64 IP — below 42 IP threshold (p. 27).]
+   ok: total 42 -> 42–44 IP  [Walkena total: 42/64 IP — 42–44 IP: Ends mandatory death penalty for non-Mwangi; Walkena retains case-by-case discretion (p. 27).]
+   ok: total 44 -> 42–44 IP  [Walkena total: 44/64 IP — 42–44 IP: Ends mandatory death penalty for non-Mwangi; Walkena retains case-by-case discretion (p. 27).]
+   ok: total 45 -> 45–49 IP  [Walkena total: 45/64 IP — 45–49 IP: Replaces death penalty with exile for non-Mwangi, except extreme cases like treason (p. 27).]
+   ok: total 49 -> 45–49 IP  [Walkena total: 49/64 IP — 45–49 IP: Replaces death penalty with exile for non-Mwangi, except extreme cases like treason (p. 27).]
+   ok: total 50 -> 50–54 IP  [Walkena total: 50/64 IP — 50–54 IP: Exile replaces death penalty; eases Walkena's seal requirements for merchants, doctors, and teachers (p. 27).]
+   screenshot: live-09-summary-walkena.png
+   ok: total 54 -> 50–54 IP  [Walkena total: 54/64 IP — 50–54 IP: Exile replaces death penalty; eases Walkena's seal requirements for merchants, doctors, and teachers (p. 27).]
+   ok: total 55 -> 55–59 IP  [Walkena total: 55/64 IP — 55–59 IP: Exile replaces death penalty; eases seal access; opens free trade to outside traders without a seal (p. 27).]
+   ok: total 59 -> 55–59 IP  [Walkena total: 59/64 IP — 55–59 IP: Exile replaces death penalty; eases seal access; opens free trade to outside traders without a seal (p. 27).]
+   ok: total 60 -> 60–64 IP  [Walkena total: 60/64 IP — 60–64 IP: Repeals death penalty for non-Mwangi and opens Mzali to all outsiders without a seal (p. 27).]
+   ok: total 64 -> 60–64 IP  [Walkena total: 64/64 IP — 60–64 IP: Repeals death penalty for non-Mwangi and opens Mzali to all outsiders without a seal (p. 27).]
+   ok: no page errors
+   => PASS S8
+
+== S9 hero-point reroll of an earlier Contact keeps later same-figure Contact state
+   ok: roll-crit: rerolled card offers replacement
+   ok: roll-crit: later contact state preserved  [{"before":{"ip":0,"contacted":true,"contactCrit":true},"after":{"ip":0,"contacted":true,"contactCrit":true}}]
+   screenshot: live-10-reroll-contact-kept.png
+   ok: gm-crit: rerolled card offers replacement
+   ok: gm-crit: later contact state preserved  [{"before":{"ip":0,"contacted":true,"contactCrit":true},"after":{"ip":0,"contacted":true,"contactCrit":true}}]
+   ok: gm-contact: rerolled card offers replacement
+   ok: gm-contact: later contact state preserved  [{"before":{"ip":0,"contacted":true},"after":{"ip":0,"contacted":true}}]
+   ok: roll-success: rerolled card offers replacement
+   ok: roll-success: later contact state preserved  [{"before":{"ip":0,"contacted":true},"after":{"ip":0,"contacted":true}}]
+   ok: gm-clear: rerolled card offers replacement
+   ok: gm-clear: later contact state preserved  [{"before":{"ip":0},"after":{"ip":0}}]
+   ok: sole contact is fully replaced
+   ok: contact change whispered to GM  [<p>Reroll replaced an applied result:</p><p>Wekesa: contacted → not contacted</p>]
+   ok: no page errors
+   => PASS S9
+
+== S10 hero-point reroll of an earlier Influence keeps a later GM Set IP and other applies
+   ok: Set IP 5 survives reroll to failure  [5]
+   screenshot: live-11-reroll-setip-kept.png
+   ok: Set IP 5 survives a second reroll  [5]
+   ok: post-Set roll updates cleanly (5+2), other figure kept  [{"wekesa":{"ip":7},"nkiruka":{"ip":1},"sihar":{"ip":1}}]
+   ok: same-degree reroll cannot double apply  [Influence: applied (Wekesa: 5 → 7/8 IP; Wekesa IP 6: +2 circumstance bonus to Contact a Mzali Figure checks (p. 23)).]
+   ok: replayed state persists after reload
+   ok: no page errors
+   => PASS S10
+
+== S11 reroll replacement whispers rewards gained/lost through later entries; player never sees it
+   ok: bead gain through later entry whispered  [<p>Reroll replaced an applied result:</p><p>Gained: Mpondo IP 6: Gifts greater brilliant rune blade fragment and crystal beads for Beaded Bracelets (p. 9)</p>]
+   screenshot: live-12-reroll-gained-whisper.png
+   ok: later card shows recalculated result on re-render  [Influence: applied (Mpondo: 5 → 6/6 IP; Mpondo IP 6: Gifts greater brilliant rune blade fragment and crystal beads for Beaded Bracelets (p. 9)).]
+   ok: loss whispered (3-1+1)  [<p>Reroll replaced an applied result:</p><p>Lost: Mpondo IP 4: Permits permanent Doorway to the Red Star research station; 30 XP (p. 9)</p><p>Lost: Mpondo IP 6: Gifts greater brilliant rune blade fragment and crystal beads for Beaded Bracelets (p. 9)</p>]
+   ok: Nkiruka award via later entry announced  [<p>Reroll replaced an applied result:</p><p>Gained: Nkiruka IP 1: Initial meeting complete (Book 4 p. 15)</p><p>Gained: Wekesa IP 4: Shares approval with Nkiruka; +1 Nkiruka IP; 30 XP (p. 23)</p>]
+   ok: Nkiruka award retracted and announced  [<p>Reroll replaced an applied result:</p><p>Lost: Nkiruka IP 1: Initial meeting complete (Book 4 p. 15)</p><p>Lost: Wekesa IP 4: Shares approval with Nkiruka; +1 Nkiruka IP; 30 XP (p. 23)</p>]
+   ok: no note when nothing crosses
+   ok: player view has no reroll note
+   ok: no page errors
+   => PASS S11
+
+== S12 guards: unrollable skill, Sihar Discover, Discover grants no IP
+   ok: actor lacking the skill refused
+   ok: Sihar lists no Discover skills
+   ok: Sihar Discover refused
+   ok: Discover grants no IP
+   ok: no page errors
+   => PASS S12
+
+== S13 player cannot run the helper and sees no roll, preview, or button before Apply
+   ok: player refused
+   ok: player sees none of the GM-whispered messages
+   ok: revealed roll has no module card before Apply
+   screenshot: live-13-player-view.png
+   ok: no page errors
+   => PASS S13
+
+failed checks: 0

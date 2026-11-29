@@ -1,0 +1,139 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Foundry host emulator (disposable)</title>
+<link rel="stylesheet" href="/styles/module.css">
+<style>
+  body { font: 14px sans-serif; margin: 0; padding: 12px; background: #ddd; }
+  #banner { font-weight: bold; margin-bottom: 8px; }
+  #log { list-style: none; padding: 0; width: 640px; }
+  #log li { background: #fff; border: 1px solid #888; border-radius: 4px; margin: 6px 0; padding: 6px 10px; }
+  #log p { margin: 4px 0; }
+  .meta { color: #666; font-size: 11px; }
+  #chat { width: 640px; padding: 6px; }
+  dialog { width: 760px; font-size: 13px; }
+  dialog label { display: inline-block; margin: 4px 8px 4px 0; }
+  dialog table { width: 100%; border-collapse: collapse; }
+  dialog td, dialog th { border: 1px solid #ccc; padding: 1px 6px; text-align: left; }
+  #toasts p { background: #b45; color: #fff; padding: 4px 8px; width: 620px; }
+</style>
+<div id="banner"></div>
+<div id="toasts"></div>
+<ul id="log"></ul>
+<input id="chat" placeholder="Enter chat message">
+<script>
+// Emulates only the Foundry/PF2e host surface the module consumes. All data is synthetic.
+const who = new URLSearchParams(location.search).get("user") || "gm";
+const isGM = who === "gm";
+document.getElementById("banner").textContent = `Emulated Foundry host — viewing as ${isGM ? "GM" : "player"} (synthetic data)`;
+const load = (k, d) => JSON.parse(localStorage.getItem(k) ?? JSON.stringify(d));
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const hooks = {};
+window.Hooks = {
+  on(n, f) { (hooks[n] ??= []).push(f); return 1; },
+  once(n, f) { return this.on(n, f); },
+  call(n, ...a) { for (const f of hooks[n] ?? []) if (f(...a) === false) return false; return true; },
+  callAll(n, ...a) { for (const f of hooks[n] ?? []) f(...a); },
+};
+window.__rolls = []; window.__toasts = []; window.__dialogs = 0; window.__nextOutcome = "success"; window.__errors = [];
+addEventListener("error", (e) => __errors.push(String(e.message)));
+addEventListener("unhandledrejection", (e) => __errors.push(String(e.reason?.stack ?? e.reason)));
+const registered = {};
+const label = (s) => s.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+const skills = ["acrobatics","arcana","athletics","crafting","deception","diplomacy","intimidation","medicine","nature","occultism","performance","religion","society","stealth","thievery",
+  "mzali-lore","walkena-lore","mercantile-lore","warfare-lore","underworld-lore","administration-lore","legal-lore","nantambu-lore","sodden-lands-lore","erastil-lore","magaambya-lore","academia-lore","osibu-lore"];
+function mkActor(id, name, omit = []) {
+  const stat = (slug) => ({ slug, label: label(slug), async roll(args) {
+    __rolls.push({ actor: name, slug, ...JSON.parse(JSON.stringify(args)) });
+    const mods = args.modifiers.map((m) => `${m.label} ${m.modifier > 0 ? "+" : ""}${m.modifier}`).join(", ");
+    await ChatMessage.create({
+      speaker: { alias: name },
+      content: `<p><b>${foundry.utils.escapeHTML(args.label)}</b></p><p>DC ${args.dc} · ${__nextOutcome}${mods ? " · " + foundry.utils.escapeHTML(mods) : ""}</p>`,
+      whisper: args.messageMode === "gm" ? ["gm"] : [],
+      flags: { pf2e: { context: { options: args.extraRollOptions, outcome: __nextOutcome } } },
+    });
+  } });
+  return { id, name, type: "character", perception: stat("perception"),
+    skills: Object.fromEntries(skills.filter((s) => !omit.includes(s)).map((s) => [s, stat(s)])) };
+}
+const actors = [mkActor("a", "Hero Amani"), mkActor("b", "Hero Baraka"), mkActor("c", "Hero Chidi (no lores)", skills.filter((s) => s.endsWith("-lore")))];
+const modules = new Map([["thousands", {}]]);
+window.game = {
+  user: { id: who, isGM, character: isGM ? null : actors[0] },
+  actors,
+  pf2e: { Modifier: class { constructor(a) { Object.assign(this, a); } } },
+  settings: {
+    register(s, k, c) { registered[`${s}.${k}`] = c; },
+    get(s, k) { const c = registered[`${s}.${k}`]; if (!c) throw new Error("unregistered setting " + k); return load(`${s}.${k}`, c.default); },
+    async set(s, k, v) { if (!isGM && registered[`${s}.${k}`].scope === "world") throw new Error("player cannot write world setting"); await new Promise((r) => setTimeout(r, 15)); save(`${s}.${k}`, v); return v; },
+  },
+  modules: { get: (id) => modules.get(id) },
+};
+window.canvas = { tokens: { controlled: [] } };
+window.ui = { notifications: { warn(t) { __toasts.push(t); const p = document.createElement("p"); p.textContent = t; document.getElementById("toasts").replaceChildren(p); } } };
+function visible(m) { return !m.whisper?.length || m.whisper.includes(who); }
+function render(m) {
+  if (!visible(m)) return;
+  let li = document.querySelector(`li[data-id="${m.id}"]`);
+  const fresh = document.createElement("li");
+  fresh.dataset.id = m.id;
+  fresh.innerHTML = `<div class="meta">${foundry.utils.escapeHTML(m.speaker?.alias ?? "")}${m.whisper?.length ? " · whisper to GM" : ""}</div><div class="message-content">${m.content}</div>`;
+  if (li) li.replaceWith(fresh); else document.getElementById("log").append(fresh);
+  const doc = { ...m, async update(d) {
+    const all = load("messages", []); const t = all.find((x) => x.id === m.id);
+    for (const [k, v] of Object.entries(d)) { const parts = k.split("."); let o = t; while (parts.length > 1) o = o[parts.shift()] ??= {}; o[parts[0]] = v; }
+    save("messages", all); render(t);
+  } };
+  Hooks.callAll("renderChatMessageHTML", doc, fresh);
+}
+window.ChatMessage = {
+  async create(d) { const all = load("messages", []); const m = { id: "m" + (all.length + 1) + "-" + Math.random().toString(36).slice(2, 6), flags: {}, ...d }; all.push(m); save("messages", all); render(m); return m; },
+  getSpeaker: (o) => ({ alias: o?.actor?.name ?? o?.alias }),
+  getWhisperRecipients: () => [{ id: "gm" }],
+};
+// PF2e hero-point reroll: the old message is replaced by one keeping the same context options.
+window.__reroll = async (id, outcome) => {
+  const all = load("messages", []); const old = all.find((m) => m.id === id);
+  save("messages", all.filter((m) => m.id !== id)); document.querySelector(`li[data-id="${id}"]`)?.remove();
+  const copy = structuredClone(old); delete copy.id; copy.flags.pf2e.context.outcome = outcome;
+  copy.content = copy.content.replace(/<p>DC (\d+) · \w+/, `<p>Hero Point reroll · DC $1 · ${outcome}`);
+  return (await ChatMessage.create(copy)).id;
+};
+window.__rerender = () => load("messages", []).forEach(render);
+const commands = {};
+window.foundry = {
+  utils: {
+    randomID: () => Math.random().toString(36).slice(2, 12),
+    escapeHTML: (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" })[c]),
+  },
+  applications: {
+    sidebar: { tabs: { ChatLog: { CHAT_COMMANDS: commands } } },
+    api: { DialogV2: { wait(cfg) { return new Promise((resolve) => {
+      __dialogs++;
+      const el = document.createElement("dialog");
+      el.innerHTML = `<h3>${cfg.window.title}</h3><form method="dialog">${cfg.content}<p></p></form>`;
+      const form = el.querySelector("form");
+      for (const b of cfg.buttons) {
+        const btn = document.createElement("button"); btn.type = "button"; btn.dataset.action = b.action; btn.textContent = b.label; btn.form_ = form;
+        btn.addEventListener("click", (e) => { const r = b.callback(e, btn); el.remove(); resolve(r); });
+        form.append(btn);
+      }
+      const close = document.createElement("button"); close.type = "button"; close.dataset.action = "close"; close.textContent = "Close";
+      close.onclick = () => { el.remove(); resolve(null); }; form.append(close);
+      document.body.append(el); el.showModal(); cfg.render?.({}, { element: el });
+    }); } } },
+  },
+};
+document.getElementById("chat").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const text = e.target.value; e.target.value = "";
+  if (Hooks.call("chatMessage", {}, text) === false) return;
+  for (const c of Object.values(commands)) if (c.rgx.test(text)) return void c.fn(text);
+  ChatMessage.create({ speaker: { alias: who }, content: `<p>${foundry.utils.escapeHTML(text)}</p>` });
+});
+</script>
+<script type="module">
+await import("/module.js");
+Hooks.callAll("init");
+__rerender();
+window.__ready = true;
+</script>
